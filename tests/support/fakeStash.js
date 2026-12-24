@@ -28,6 +28,7 @@
       path: String!
       basename: String!
       parent_folder: Folder
+      parent_folders: [Folder!]!
       zip_file: BasicFile
       sub_folders: [Folder!]!
     }
@@ -35,7 +36,7 @@
     type ConfigResult { plugins(include: [ID!]): PluginConfigMap! }
 
     type Query {
-      findFolders(folder_filter: FolderFilterType, filter: FindFilterType): FindFoldersResultType!
+      findFolders(folder_filter: FolderFilterType, filter: FindFilterType, ids: [ID!]): FindFoldersResultType!
       configuration: ConfigResult!
     }
     type Mutation { configurePlugin(plugin_id: ID!, input: Map!): Map! }
@@ -121,13 +122,27 @@
       path: folder.path,
       basename: basename(folder.path),
       parent_folder: () => folders.filter(({ id }) => String(id) === String(folder.parent)).map(toFolder)[0],
+      parent_folders: () => parentsOf(folder).map(toFolder),
       zip_file: folder.zip ? { id: `zip-${folder.id}` } : null,
       sub_folders: () => folders.filter(({ parent }) => String(parent) === String(folder.id)).map(toFolder),
     });
 
+    const byId = (id) => folders.find((folder) => String(folder.id) === String(id));
+
+    // From the immediate parent to the top.
+    const parentsOf = ({ parent }) => (parent == null ? [] : [byId(parent), ...parentsOf(byId(parent))]);
+
+    function foldersByIds(ids) {
+      return ids.map((id) => {
+        const folder = byId(id);
+        if (!folder) throw new Error(`folder with id ${id} not found`);
+        return folder;
+      });
+    }
+
     const server = {
-      findFolders: ({ folder_filter: folderFilter, filter }) =>
-        ({ folders: findFolders(folders, folderFilter, filter).map(toFolder) }),
+      findFolders: ({ folder_filter: folderFilter, filter, ids }) =>
+        ({ folders: (ids ? foldersByIds(ids) : findFolders(folders, folderFilter, filter)).map(toFolder) }),
       configuration: {
         // Stash leaves out plugins without settings.
         plugins: ({ include }) =>

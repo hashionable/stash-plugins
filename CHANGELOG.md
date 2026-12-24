@@ -59,6 +59,12 @@ What changed in each plugin, newest first. The format follows [Keep a Changelog]
 
 ## Scene Folder Filter
 
+### 0.1.2 - 2026-12-24
+
+#### Changed
+
+- While a folder is chosen, the pop-up opens at that folder, with the folders it is in already open. Before, it always started at the top with everything closed.
+
 ### 0.1.1 - 2026-12-24
 
 #### Changed

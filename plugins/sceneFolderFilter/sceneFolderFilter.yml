@@ -1,6 +1,6 @@
 name: Scene Folder Filter
 description: Adds a folder button beside the search box on the Scenes page.
-version: 0.1.1
+version: 0.1.2
 url: https://github.com/hashionable/stash-plugins
 ui:
   javascript:
