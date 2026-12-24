@@ -42,6 +42,10 @@ const ids = (sets) => Array.from(sets ?? []).flatMap((scenes) => Array.from(scen
 const saved = (stash) => ({ ...stash.api.loadFilter() });
 const folderNow = (stash) => stash.search.getState().filter.folder;
 const refresh = (stash) => stash.act(() => stash.api.refreshChecker());
+// Without waiting for the reply. A reset ends every search that is still running with an error, also
+// that of a page that was just left, unless Apollo has ended it by then. So either may fail or not.
+const startRefresh = (stash) => stash.act(() => void stash.api.refreshChecker().catch(() => {}));
+const startReset = (stash) => stash.act(() => void stash.client.resetStore().catch(() => {}));
 // So quickly that Apollo has not ended the old page's search yet.
 function leaveAndReturn(stash) {
   const { search } = stash.window.location;
@@ -756,9 +760,9 @@ test("a search that the page left for other settings does not change the filter"
   await choose(stash, { folder: "/data/b" });
   await stash.mutate("ScenesDestroy", { ids: ["5"] });
   const letGoOld = stash.server.hold(SEARCH);
-  await stash.act(() => void stash.api.refreshChecker());
+  await startRefresh(stash);
   await stash.act(() => leaveAndReturn(stash));
-  await stash.act(() => void stash.client.resetStore());
+  await startReset(stash);
   stash.server.hold(SEARCH);
   await stash.setSearch("?distance=4");
   await stash.act(letGoOld);
@@ -786,8 +790,8 @@ test("a failed search that the page left for other settings does not undo a chan
   const stash = await openChecker(t);
   stash.server.fail(SEARCH);
   const letGoOld = stash.server.hold(SEARCH);
-  await stash.act(() => void stash.api.refreshChecker().catch(() => {}));
-  await stash.act(() => void stash.client.resetStore().catch(() => {}));
+  await startRefresh(stash);
+  await startReset(stash);
   stash.server.recover(SEARCH);
   stash.server.hold(SEARCH);
   await stash.setSearch("?distance=4");
@@ -801,9 +805,9 @@ test("a failed search that the page left for other settings does not undo a chan
 test("going back to a search that is still running keeps its reply, though it is older", async (t) => {
   const stash = await openChecker(t);
   const letGoOld = stash.server.hold(SEARCH);
-  await stash.act(() => void stash.api.refreshChecker());
+  await startRefresh(stash);
   await stash.act(() => leaveAndReturn(stash));
-  await stash.act(() => void stash.client.resetStore());
+  await startReset(stash);
   stash.server.hold(SEARCH);
   stash.server.release(SEARCH);
   stash.server.scenes.delete("5"); // so that the two replies differ

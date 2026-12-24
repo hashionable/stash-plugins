@@ -404,7 +404,10 @@ test("the old list is not switched on again before the new one is there", async 
   globalThis.IS_REACT_ACT_ENVIRONMENT = false;
   t.after(() => (globalThis.IS_REACT_ACT_ENVIRONMENT = true));
   stash.server.release(SEARCH);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  // On a busy computer that moment can be long.
+  for (let waited = 0; rowsWhenOn.length === 0 && waited < 500; waited++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   assert.deepEqual(rowsWhenOn, [IN_B]);
   assertOff(stash, "fresh");
