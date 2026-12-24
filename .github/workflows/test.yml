@@ -1,0 +1,43 @@
+name: Test
+
+on:
+  push:
+  # Runs with read rights only, also for a pull request from a fork.
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the library's dates come from the history
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - name: Build the library
+        run: scripts/build-library.sh _site
+
+      - name: Check that changed plugins have a new version
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # HEAD is the pull request merged into its target, and HEAD^1 is that target without it.
+          version() { git show "$1:$2" 2> /dev/null | grep '^version:' || true; }
+          result=0
+          for folder in plugins/*/; do
+            folder=${folder%/}
+            manifest=$folder/${folder#plugins/}.yml
+            if ! git diff --quiet HEAD^1 HEAD -- "$folder" &&
+              [[ $(version HEAD^1 "$manifest") == "$(version HEAD "$manifest")" ]]; then
+              echo "$folder has changes, so it needs a new version in $manifest."
+              result=1
+            fi
+          done
+          exit "$result"

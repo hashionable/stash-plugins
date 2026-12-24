@@ -1,0 +1,213 @@
+/* Colors come from Stash's own Bootstrap classes, set in picker.js. */
+
+.sff-picker {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative; /* picker.js measures from here */
+}
+
+.sff-list {
+  margin-top: 0.5rem;
+  max-height: min(60vh, 32rem);
+  outline: 0;
+  overflow-anchor: none; /* picker.js keeps the tree in place, in every browser */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sff-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sff-list h6 {
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.25rem;
+  text-transform: uppercase;
+}
+
+.sff-row,
+.sff-message {
+  /* Deep folders stop moving right, so their names stay readable. */
+  --sff-indent: calc(min(var(--sff-level, 0), 6) * 0.75rem);
+  min-height: 2rem;
+}
+
+.sff-row {
+  display: flex;
+  padding-left: var(--sff-indent);
+}
+
+.sff-row .btn {
+  border-radius: 0.2rem;
+}
+
+.sff-picker .btn:focus {
+  box-shadow: none;
+}
+
+.sff-picker .btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.sff-arrow,
+.sff-star {
+  align-items: center;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+  width: 2rem;
+}
+
+.sff-folder {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  font-size: 1rem; /* also where it is no button */
+  min-width: 0;
+  padding: 0 0.5rem;
+  text-align: left;
+}
+
+/* In the tree, a folder without an arrow lines up with the others. */
+.sff-tree .sff-folder:first-child {
+  margin-left: 2rem;
+}
+
+.sff-tree .sff-folder {
+  padding-left: 0.25rem;
+}
+
+.sff-folder[aria-current] {
+  font-weight: bold;
+}
+
+.sff-missing {
+  opacity: 0.5;
+}
+
+.sff-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Too long a parent folder is cut at its start, because its end tells more. */
+.sff-parent {
+  direction: rtl;
+  flex: 1 1 35%;
+  font-size: 0.875em;
+  margin-left: 0.5rem;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sff-message {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  padding: 0.25rem 0.5rem 0.25rem calc(var(--sff-indent) + 0.5rem);
+}
+
+.sff-error {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+  padding: 0.25rem 0.5rem;
+}
+
+.sff-retry {
+  margin-left: 0.5rem;
+}
+
+.sff-list [aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.sff-icon {
+  fill: none;
+  flex: none;
+  height: 1rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+  width: 1rem;
+}
+
+.sff-icon-folder {
+  fill: currentColor;
+  margin-right: 0.5rem;
+}
+
+.sff-arrow[aria-expanded="true"] .sff-icon {
+  transform: rotate(90deg);
+}
+
+.sff-star[aria-pressed="true"] .sff-icon {
+  fill: currentColor;
+}
+
+/* The button in Stash's toolbar */
+
+.sff-host {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.sff-host .btn-group {
+  max-width: 100%;
+}
+
+.sff-button {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  min-height: calc(1.5em + 0.75rem + 2px); /* as high as buttons with text */
+  min-width: 0;
+}
+
+.sff-button .sff-icon {
+  margin: 0;
+}
+
+.sff-label {
+  max-width: min(12rem, 40vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The pop-up. main.js sets its greatest height. */
+
+.sff-popover {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.25rem;
+  max-width: calc(100vw - 1rem);
+  outline: 0;
+  width: 22rem;
+}
+
+.sff-popover .popover-body,
+.sff-popover .sff-picker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* On low windows only the list gets smaller. */
+.sff-popover .form-control,
+.sff-popover .sff-error {
+  flex: none;
+}

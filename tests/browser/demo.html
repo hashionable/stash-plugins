@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scene Folder Filter: demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="bootstrap.css">
+  <link rel="stylesheet" href="plugin/sceneFolderFilter.css">
+  <style>
+    /* A dark look close to Stash's, with the colors of the Blueprint palette. Written for this page. */
+    :root {
+      --page: #202b33;
+      --raised: #30404d;
+      --control: #394b59;
+      --text: #f5f8fa;
+      --soft: #bfccd6;
+      --accent: #137cbd;
+      --bar: 49px;
+      --sidebar: 250px;
+      color-scheme: dark;
+      font-size: 14px;
+    }
+
+    body { background: var(--page); color: var(--text); padding-top: var(--bar); }
+    .text-muted { color: var(--soft) !important; }
+    .text-warning { color: #d9822b !important; }
+    .bg-danger { background-color: #db3737 !important; }
+
+    .btn-primary { background-color: var(--accent); border-color: var(--accent); }
+    .btn-secondary { background-color: var(--control); border-color: var(--control); }
+    .btn-secondary:hover, .btn-secondary:focus { background-color: #2a3742; border-color: #25313a; }
+    .btn-secondary:focus { box-shadow: 0 0 0 0.2rem rgb(87 102 114 / 50%); }
+    .btn-secondary:not(:disabled):not(.disabled).active { background-color: #25313a; border-color: #202a32; }
+
+    .btn.minimal { background: none; border: 0; color: var(--text); }
+    .btn.minimal:hover:enabled { background: rgb(138 155 168 / 15%); }
+    .btn.minimal.active { background: rgb(138 155 168 / 30%); }
+
+    .popover { background-color: var(--control); }
+    .popover-body { color: var(--text); }
+    .text-input, .text-input:focus { background-color: rgb(16 22 26 / 30%); border: 0; color: var(--text); }
+    .text-input { box-shadow: inset 0 0 0 1px rgb(16 22 26 / 30%); }
+    .text-input:focus { box-shadow: 0 0 0 1px var(--accent), 0 0 0 3px rgb(19 124 189 / 30%); }
+
+    /* The page around the button */
+    .bar { align-items: center; background: var(--control); display: flex; gap: 1.5rem; height: var(--bar); left: 0; padding: 0 1rem; position: fixed; right: 0; top: 0; z-index: 1030; }
+    .bar strong { font-size: 1.25rem; }
+
+    .sidebar { border-right: 1px solid var(--control); bottom: 0; left: 0; overflow: auto; padding: 0.5rem 1rem; position: fixed; top: var(--bar); width: var(--sidebar); z-index: 100; }
+    .sidebar p { border-bottom: 1px solid var(--control); font-weight: bold; margin: 0; padding: 0.6rem 0.25rem; }
+    .sidebar .search-term-input { margin-bottom: 0.5rem; }
+
+    .content { padding: 0.5rem 15px; position: relative; }
+    .with-sidebar .content { margin-left: var(--sidebar); }
+    .sidebar-toggle { border: 1px solid var(--control) !important; border-left: 0 !important; border-radius: 0 10px 10px 0; left: 0; opacity: 0.6; position: absolute; }
+
+    .filtered-list-toolbar { align-items: center; gap: 0.5rem; justify-content: center; margin: 0 40px; padding-bottom: 0.5rem; }
+    .search-term-input .form-control, .page-size { background-color: var(--control); border: 0; color: var(--text); }
+    .page-size { width: auto; }
+    .filtered-list-toolbar .btn { align-items: center; display: inline-flex; gap: 0.4rem; min-height: calc(1.5em + 0.75rem + 2px); }
+    .glyph { fill: currentColor; height: 1em; width: 1em; }
+
+    /* As in Stash: with the sidebar open there is no search box in the toolbar of a middling window. */
+    @media (min-width: 576px) and (max-width: 1400px) {
+      .with-sidebar .filtered-list-toolbar .search-term-input { display: none; }
+    }
+    /* As in Stash: the toolbar is in the middle of a very wide window, whatever the sidebar does. */
+    @media (min-width: 1800px) {
+      .with-sidebar .filtered-list-toolbar { margin-left: calc(var(--sidebar) * -1); margin-right: 0; }
+    }
+    /* As in Stash: on a phone the bar is at the bottom, and the sidebar covers the page. */
+    @media (max-width: 575.98px) {
+      .with-sidebar .content { margin-left: 0; }
+      .play { display: none !important; }
+    }
+    @media (max-width: 575.98px) and (orientation: portrait) {
+      body { padding: 0 0 var(--bar); }
+      .bar { bottom: 0; top: auto; }
+      .sidebar { background: var(--page); bottom: var(--bar); top: 0; }
+    }
+
+    .filter-tags, .total { margin-bottom: 0.5rem; text-align: center; }
+    .filter-tags .badge { background: var(--soft); color: #182026; font-size: 0.85rem; font-weight: normal; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+    .scenes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .scene { background: var(--raised); border-radius: 4px; box-shadow: 0 0 0 1px rgb(16 22 26 / 40%); overflow: hidden; }
+    .picture { align-items: center; aspect-ratio: 16 / 9; background: #26333d; color: #4a5f70; display: flex; font-size: 2.5rem; justify-content: center; }
+    .scene h5 { font-size: 1rem; margin: 0; padding: 0.75rem 0.75rem 0.25rem; }
+    .scene p { color: var(--soft); font-size: 0.85rem; margin: 0; padding: 0 0.75rem 0.75rem; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="react.js"></script>
+  <script src="react-dom.js"></script>
+  <script src="react-router-dom.js"></script>
+  <script src="react-bootstrap.js"></script>
+  <!-- From here on, the browser runs the scripts in this order once the page is read. -->
+  <script type="module">
+    import * as graphql from "./graphql/index.mjs";
+    window.graphql = graphql;
+  </script>
+  <script defer src="fakeStash.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="plugin/filterUrl.js"></script>
+  <script defer src="plugin/api.js"></script>
+  <script defer src="plugin/picker.js"></script>
+  <script defer src="plugin/main.js"></script>
+</body>
+</html>
