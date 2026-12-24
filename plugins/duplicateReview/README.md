@@ -45,10 +45,10 @@ Open **Settings > Tools > Scene duplicate checker**. The **Folder** row is right
 Click **Review** or a thumbnail.
 
 - **Next set:** use **Previous** and **Next**, or the arrow keys. **X** or Escape closes the view.
-- **Differences:** those rows are shaded. Arrows mark the highest and lowest value. Higher is not always better.
-- **Several files:** a scene can hold more than one file. The table then says how many, and all of them are listed. The picture and the values are those of the first file.
+- **Differences:** those rows are shaded. An arrow marks the highest value, which is not always the better one.
+- **Several files:** a scene can hold more than one file. The **Files** row says how many, and all of them are listed. The picture and the values are those of the first file.
 - **Play:** click the round button on a picture, or **Play all** to play all copies in step.
-- **Scene page:** click the title of a copy.
+- **Scene page:** click the title below a picture.
 
 ## Merge and Delete
 

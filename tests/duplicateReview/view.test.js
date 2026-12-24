@@ -113,15 +113,16 @@ test("shows position, both copies and their file information", async (t) => {
   );
   assert.deepEqual(facts, {
     Resolution: ["1920x1080", "1920x1080"],
-    "Bit rate": ["2.35 mbps \u25bclowest", "5.00 mbps \u25b2highest"],
-    Size: ["1.5 MiB \u25b2highest", "1000 B \u25bclowest"],
-    Duration: ["1:02:05 \u25b2highest", "0:30 \u25bclowest"],
+    "Bit rate": ["2.35 mbps", "5.00 mbps\u00a0\u25b2highest"],
+    Size: ["1.5 MiB\u00a0\u25b2highest", "1000 B"],
+    Duration: ["1:02:05\u00a0\u25b2highest", "0:30"],
     Codec: ["h264", "h264"],
+    Files: ["3\u00a0\u25b2highest", "1"],
     Tags: ["+\u00a0Outdoor, +\u00a0Example", "none"],
     Performers: ["+\u00a0Alex (II), +\u00a0Sam", "none"],
     Groups: ["+\u00a0Series", "none"],
     Galleries: ["+\u00a0Stills, +\u00a0pack.zip, +\u00a0loose", "none"],
-    Other: ["2 markers, O count 3, 3 files in this scene, organized", "none"],
+    Other: ["2 markers, O count 3, organized", "none"],
   });
   assert.ok(view(stash).querySelector('td[title="Start - 1:05, Outdoor - 0:05"]'));
   const paths = [...view(stash).querySelectorAll(".dr-paths > li")].map((line) => line.textContent);

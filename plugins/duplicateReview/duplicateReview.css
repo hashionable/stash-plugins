@@ -263,6 +263,7 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 
 .dr-stage {
   --dr-strip: 2.9em;
+  --dr-name: 2em;
   display: grid;
   gap: 0.75em 0.5em;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -277,19 +278,41 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   position: relative;
 }
 
-/* The place for a picture. It keeps its size, whatever the shape of the picture is. */
+/* The place for a picture and its title. It keeps its size, whatever the shape of the picture
+   is. --dr-ratio is that shape. */
 .dr-pic {
-  align-items: flex-end;
+  align-items: flex-start;
   container-type: size;
   display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
-/* As large as the place allows. --dr-ratio is the picture's own shape. */
+/* The picture is as large as the place allows. The title is centred below it, and grows
+   towards the outside of the window when it is wider. */
+.dr-frame,
+.dr-title {
+  --dr-width: min(100cqw, (100cqh - var(--dr-name)) * var(--dr-ratio));
+  flex: none;
+}
+
 .dr-frame {
   aspect-ratio: var(--dr-ratio);
   background-color: #10161a;
   position: relative;
-  width: min(100cqw, 100cqh * var(--dr-ratio));
+  width: var(--dr-width);
+}
+
+.dr-title {
+  height: var(--dr-name);
+  line-height: var(--dr-name);
+  max-width: 100%;
+  min-width: var(--dr-width);
+  overflow: hidden;
+  padding: 0 0.3em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dr-image,
@@ -363,14 +386,6 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   margin: 0 1.5em;
 }
 
-.dr-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .dr-title a:focus-visible {
   outline-offset: -3px;
 }
@@ -378,7 +393,7 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 .dr-back,
 .dr-cover-note {
   flex: none;
-  margin: 0 0.5em;
+  margin: 0 0.5em 0 auto;
 }
 
 .dr-cover-note {
@@ -387,15 +402,15 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 
 @media (min-width: 900px) {
   .dr-copy:nth-child(odd) .dr-pic {
-    justify-content: flex-end;
+    align-items: flex-end;
   }
 
   .dr-copy:nth-child(odd) .dr-strip {
     flex-direction: row-reverse;
   }
 
-  .dr-copy:nth-child(odd) .dr-title {
-    text-align: right;
+  .dr-copy:nth-child(odd) :is(.dr-back, .dr-cover-note) {
+    margin: 0 auto 0 0.5em;
   }
 }
 
@@ -475,12 +490,17 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 0.25em 2.5em;
-  justify-content: safe center;
-  max-height: 42vh;
+  max-height: 46vh;
   overflow: auto;
   padding: 0.3em 0.75em 0.5em;
   position: relative;
+}
+
+/* The table keeps to the left half and the paths to the right one, below their copy's picture. If
+   many copies need more than half, the paths give way. */
+.dr-values {
+  flex: none;
+  min-width: 50%;
 }
 
 .dr-facts:focus-visible {
@@ -503,9 +523,10 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   vertical-align: top;
 }
 
+/* So wide that the table fits its half. The first column takes about 10em. */
 .dr-table td,
 .dr-table thead th {
-  max-width: 12em;
+  max-width: clamp(8.5em, (50vw - 10.5em) / var(--dr-count), 22em);
   min-width: 8.5em;
 }
 
@@ -540,20 +561,17 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 }
 
 .dr-paths {
-  flex: 1 1 30em;
+  flex: 1 1 20em;
   margin: 0.3em 0 0;
-  max-width: max-content;
+  list-style: none;
+  padding: 0 0 0 0.7em;
 }
 
-.dr-paths,
 .dr-paths ul {
   list-style: none;
-  padding: 0;
-}
-
-.dr-paths ul {
   margin: 0;
   min-width: 0;
+  padding: 0;
 }
 
 .dr-paths > li {
@@ -608,7 +626,7 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 /* --- Two copies: no scrolling. The pictures give way, so that the facts always fit. --- */
 
 .dr-two .dr-stage {
-  flex: 0 1 calc((100vw - 1.5em) / 2 * 9 / 16 + var(--dr-strip) + 0.5em);
+  flex: 0 1 calc((100vw - 1.5em) / 2 * 9 / 16 + var(--dr-name) + var(--dr-strip) + 0.5em);
   grid-template-rows: minmax(0, 1fr);
   min-height: 14em;
 }
@@ -624,11 +642,6 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   flex: 1 0 auto;
   max-height: 50vh;
   min-height: min(19.5em, 50vh);
-}
-
-/* Two columns leave room for long lists of tags. */
-.dr-two .dr-table td {
-  max-width: clamp(12em, 18vw, 20em);
 }
 
 /* --- Three or more: the pictures scroll, and the facts stay below them. --- */
@@ -652,7 +665,7 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 /* A whole picture and its buttons always fit above the facts. */
 .dr-many .dr-pic {
   flex: none;
-  height: min(100cqw * 9 / 16, 100cqh - var(--dr-strip) - 1.25em);
+  height: min(100cqw * 9 / 16 + var(--dr-name), 100cqh - var(--dr-strip) - 1.25em);
 }
 
 @media (max-height: 760px) {
@@ -715,17 +728,22 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 
   .dr-two .dr-pic {
     flex: none;
-    height: min(100cqw * 9 / 16, 100cqh - var(--dr-strip) - 1.25em);
+    height: min(100cqw * 9 / 16 + var(--dr-name), 100cqh - var(--dr-strip) - 1.25em);
   }
 
   .dr-pic {
-    justify-content: center;
+    align-items: center;
   }
 
   .dr-two .dr-facts {
     flex: none;
     max-height: 42vh;
     min-height: 0;
+  }
+
+  .dr-table td,
+  .dr-table thead th {
+    max-width: clamp(8.5em, (100vw - 12em) / var(--dr-count), 22em);
   }
 
   .dr-paths {

@@ -24,6 +24,18 @@ What changed in each plugin, newest first. The format follows [Keep a Changelog]
 
 ## Duplicate Review
 
+### 0.2.2 - 2026-12-24
+
+#### Added
+
+- A **Files** row with the number of files in each scene. It is no longer under **Other**.
+
+#### Changed
+
+- Only the highest value has an arrow.
+- The table is in the left half, and the paths are in the right half.
+- Each title is centered below its picture.
+
 ### 0.2.1 - 2026-12-24
 
 #### Added

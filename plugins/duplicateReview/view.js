@@ -82,8 +82,9 @@
     );
   }
 
-  // The picture or the video in its place, and below it a strip with the buttons. What comes
-  // and goes is last in the strip, at its outer end, so that the buttons never move.
+  // The picture or the video in its place with the title below it, and then a strip with the
+  // buttons. What comes and goes is last in the strip, at its outer end, so that the buttons
+  // never move.
   function Copy({ index, scene, playback, canPlay, canAct, onMerge, onDelete }) {
     const image = useImage(scene.paths);
     const title = sceneName(scene);
@@ -108,10 +109,10 @@
       { className: "dr-copy", "aria-label": `Copy ${copyLetter(index)}, ${title}` },
       h(
         "div",
-        { className: "dr-pic" },
+        { className: "dr-pic", style: { "--dr-ratio": image.ratio } },
         h(
           "div",
-          { className: "dr-frame", style: { "--dr-ratio": image.ratio } },
+          { className: "dr-frame" },
           played
             ? h(PlayedVideo, { playback, played, name })
             : h(Screencap, {
@@ -120,7 +121,8 @@
                 canPlay: canPlay && core.playableStreams(scene).length > 0,
                 onPlay: () => playback.play(scene),
               })
-        )
+        ),
+        h("div", { className: "dr-title", title }, h(SceneLink, { id: scene.id }, title))
       ),
       h(
         "div",
@@ -128,7 +130,6 @@
         h(Badge, { index }),
         action("primary", "Merge", `Merge the other copies into ${name}`, onMerge, "Merge the other copies into this one"),
         action("danger", "Delete", `Delete ${name}`, onDelete),
-        h("div", { className: "dr-title", title }, h(SceneLink, { id: scene.id }, title)),
         played &&
           h(
             "button",

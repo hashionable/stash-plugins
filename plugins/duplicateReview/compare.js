@@ -45,54 +45,38 @@
       text: (file) => core.formatDuration(file.duration),
     },
     { label: "Codec", text: (file) => file.video_codec },
+    // Of the scene, not of its first file.
+    { label: "Files", ofScene: true, number: ({ files }) => files.length, text: ({ files }) => String(files.length) },
   ];
 
-  function valueText(fact, file) {
-    if (!file || (fact.number && fact.number(file) === 0)) return NONE;
-    return fact.text(file) || NONE;
+  function valueText(fact, source) {
+    if (!source || (fact.number && fact.number(source) === 0)) return NONE;
+    return fact.text(source) || NONE;
   }
 
-  // The text that more copies have than any other text, if there is one.
-  function mostCommon(texts) {
-    const count = (text) => texts.filter((other) => other === text).length;
-    const highest = Math.max(...texts.map(count));
-    const candidates = [...new Set(texts)].filter((text) => count(text) === highest);
-    return candidates.length === 1 ? candidates[0] : null;
-  }
-
-  // Gives a function from a copy's index to "up" for the highest value, "down" for the lowest
-  // or nothing. Unknown values are left out, so there must be two known ones.
-  function arrowFinder(texts, numbers) {
+  // Which copies get an arrow: all with the highest value, if a lower one is known. Copies
+  // that show the same text are alike.
+  function findHighest(texts, numbers) {
     const knownNumbers = numbers.filter((number) => number > 0);
     const high = Math.max(...knownNumbers);
-    const low = Math.min(...knownNumbers);
-    if (high === low) return () => undefined;
-    // Copies that show the same text get the same arrow.
-    const textOf = (number) => texts[numbers.indexOf(number)];
-    const isAt = (i, number) => numbers[i] === number || texts[i] === textOf(number);
-    return (i) => {
-      if (isAt(i, high)) return "up";
-      return isAt(i, low) ? "down" : undefined;
-    };
+    if (high === Math.min(...knownNumbers)) return texts.map(() => false);
+    const highText = texts[numbers.indexOf(high)];
+    return texts.map((text) => text === highText);
   }
 
   function valueRow(fact, scenes) {
-    const files = scenes.map((scene) => scene.files[0]);
-    const texts = files.map((file) => valueText(fact, file));
+    const sources = scenes.map((scene) => (fact.ofScene ? scene : scene.files[0]));
+    const texts = sources.map((source) => valueText(fact, source));
     const { label } = fact;
     const equalRow = { label, isDifferent: false, cells: texts.map((text) => ({ text })) };
     if (new Set(texts).size <= 1) return equalRow;
 
-    const numbers = fact.number && files.map((file) => (file ? fact.number(file) : 0));
+    const numbers = fact.number ? sources.map((source) => (source ? fact.number(source) : 0)) : [];
     // An unknown value is 0, which makes the ratio infinite.
     if (fact.canBeNear && Math.max(...numbers) / Math.min(...numbers) < NEARLY_EQUAL) return equalRow;
 
-    const usual = mostCommon(texts);
-    const arrowOf = numbers ? arrowFinder(texts, numbers) : () => undefined;
-    const cells = texts.map((text, i) => {
-      const arrow = text === usual ? undefined : arrowOf(i);
-      return { text, ...(arrow && { arrow }) };
-    });
+    const isHighest = fact.number ? findHighest(texts, numbers) : [];
+    const cells = texts.map((text, i) => ({ text, ...(isHighest[i] && { isHighest: true }) }));
     return { label, isDifferent: true, cells };
   }
 
@@ -110,11 +94,10 @@
   const markerName = ({ title, primary_tag, seconds }) =>
     `${title || primary_tag.name} - ${core.formatDuration(seconds)}`;
 
-  function otherEntries({ scene_markers: markers, o_counter: oCount, files, organized }) {
+  function otherEntries({ scene_markers: markers, o_counter: oCount, organized }) {
     return [
       markers.length > 0 && `${markers.length} ${markers.length === 1 ? "marker" : "markers"}`,
       oCount > 0 && `O count ${oCount}`,
-      files.length > 1 && `${files.length} files in this scene`,
       organized && "organized",
     ]
       .filter(Boolean)

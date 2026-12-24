@@ -70,7 +70,7 @@ test("the values are plain text, with nothing emphasised", async (t) => {
   const stash = await openView(t, [first, second]);
   assert.equal(facts(stash).querySelectorAll("b, strong, em, u").length, 0);
   assert.ok([...facts(stash).querySelectorAll("tbody td")].every((cell) => cell.className === ""));
-  assert.equal(cells(rowOf(stash, "Other"))[1].textContent, "2 files in this scene");
+  assert.deepEqual(texts(rowOf(stash, "Files").querySelectorAll("td")), ["2\u00a0\u25b2highest", "1"]);
 });
 
 test("different and equal rows are marked, for screen readers too", async (t) => {
@@ -86,18 +86,18 @@ test("different and equal rows are marked, for screen readers too", async (t) =>
   }
 });
 
-test("arrows mark the highest and lowest of two", async (t) => {
+test("an arrow marks the higher value of two, and nothing the lower one", async (t) => {
   const stash = await openView(t, two());
   const [, first, second] = cells(rowOf(stash, "Bit rate"));
-  assert.deepEqual([first, second].map((cell) => cell.textContent), ["8.21 mbps \u25b2highest", "3.46 mbps \u25bclowest"]);
+  assert.deepEqual([first, second].map((cell) => cell.textContent), ["8.21 mbps\u00a0\u25b2highest", "3.46 mbps"]);
   assert.equal(first.querySelector(".dr-arrow [aria-hidden]").textContent, "\u25b2");
 });
 
-test("with three copies the arrows say highest and lowest", async (t) => {
+test("with three copies only the highest value has an arrow", async (t) => {
   const stash = await openView(t, three());
   assert.deepEqual(texts(rowOf(stash, "Size").querySelectorAll("td")), [
-    "2.93 KiB \u25b2highest",
-    "1000 B \u25bclowest",
+    "2.93 KiB\u00a0\u25b2highest",
+    "1000 B",
     "1.95 KiB",
   ]);
 });
@@ -175,21 +175,23 @@ test("buttons are named after their copy, and show only Merge and Delete", async
     assert.deepEqual(texts(copy.querySelectorAll(".dr-strip button")), ["Merge", "Delete"]);
     assert.equal(copy.querySelector(".dr-strip .dr-badge").textContent, `Copy ${"AB"[i]}`);
     assert.equal(copy.getAttribute("aria-label"), `Copy ${"AB"[i]}, Scene ${41 + i}`);
+    const title = copy.querySelector(".dr-pic > .dr-frame + .dr-title"); // right below its picture
+    assert.equal(title.textContent, `Scene ${41 + i}`);
   }
 });
 
-test("Tab goes from Play to Merge, Delete and the title", async (t) => {
+test("Tab goes from Play to the title, Merge and Delete", async (t) => {
   const stash = await openView(t, two());
   assert.equal(copies(stash).length, 2);
   for (const copy of copies(stash)) {
     const stops = [...copy.querySelectorAll("button, a, [tabindex]")];
     assert.ok(stops.every((element) => element.tabIndex === 0));
-    assert.deepEqual(stops.map((element) => nameOf(element).split(" ")[0]), ["Play", "Merge", "Delete", "Scene"]);
+    assert.deepEqual(stops.map((element) => nameOf(element).split(" ")[0]), ["Play", "Scene", "Merge", "Delete"]);
   }
 });
 
 const frame = (copy) => copy.querySelector(".dr-pic > .dr-frame");
-const ratio = (copy) => frame(copy).style.getPropertyValue("--dr-ratio");
+const ratio = (copy) => copy.querySelector(".dr-pic").style.getPropertyValue("--dr-ratio");
 
 async function loadImage(stash, copy, naturalWidth, naturalHeight) {
   const image = copy.querySelector("img");
@@ -239,12 +241,12 @@ test("playing keeps Merge and Delete in place", async (t) => {
   assert.equal(strip.children.length, before.length);
 });
 
-test("that only a cover is shown is said after the title, and not while the video plays", async (t) => {
+test("that only a cover is shown is said after the buttons, and not while the video plays", async (t) => {
   silenceMedia(t);
   const stash = await openView(t, two());
   const [copy] = copies(stash);
   const last = () => copy.querySelector(".dr-strip").lastElementChild.textContent;
-  assert.equal(last(), "Scene 41");
+  assert.equal(last(), "Delete");
   await stash.failImage(copy.querySelector("img"));
   assert.equal(last(), "No screencaps generated. Showing the cover.");
   await stash.click(button(copy, "Play copy A, Scene 41"));

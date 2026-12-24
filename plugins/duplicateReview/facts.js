@@ -23,22 +23,21 @@
 
   // --- The table ---
 
-  // It means higher or lower, never better.
-  function Arrow({ direction }) {
-    const [sign, word] = direction === "up" ? ["\u25b2", "highest"] : ["\u25bc", "lowest"];
+  // It means the highest, never the best.
+  function Arrow() {
     return h(
       "span",
       { className: "dr-arrow" },
-      h("span", { "aria-hidden": true }, sign),
-      h(Unseen, null, word)
+      h("span", { "aria-hidden": true }, "\u25b2"),
+      h(Unseen, null, "highest")
     );
   }
 
-  function ValueCell({ cell: { text, arrow } }) {
-    return h("td", null, text, arrow && " ", arrow && h(Arrow, { direction: arrow }));
+  function ValueCell({ cell: { text, isHighest } }) {
+    return h("td", null, text, isHighest && NBSP, isHighest && h(Arrow));
   }
 
-  // A plus marks what not every copy has. "Other" has none: "+ 3 files" would read as three more.
+  // A plus marks what not every copy has. "Other" has none: "+ 3 markers" would read as three more.
   // Each entry is kept on one line if it fits, together with its comma.
   function ListCell({ cell: { own, shared, details }, hasPlus }) {
     const entries = [...own.map((name) => (hasPlus ? `+${NBSP}${name}` : name)), ...shared];
@@ -109,12 +108,16 @@
   function Facts({ scenes, onShowCopy }) {
     return h(
       "section",
-      { className: "dr-facts", "aria-label": "Compare", tabIndex: 0 },
+      { className: "dr-facts", "aria-label": "Compare", tabIndex: 0, style: { "--dr-count": scenes.length } },
       h(
-        "table",
-        { className: "dr-table" },
-        h(Head, { count: scenes.length, onShowCopy }),
-        h("tbody", null, compareRows(scenes).map((row) => h(Row, { key: row.label, row })))
+        "div",
+        { className: "dr-values" },
+        h(
+          "table",
+          { className: "dr-table" },
+          h(Head, { count: scenes.length, onShowCopy }),
+          h("tbody", null, compareRows(scenes).map((row) => h(Row, { key: row.label, row })))
+        )
       ),
       h(
         "ul",
