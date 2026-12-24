@@ -39,6 +39,8 @@ Open **Scenes**, **Images** or **Galleries** and click **R**.
 - **Other pages of the same order:** use the page buttons as always. The order stays until you click **R** again.
 - **Back to another order:** choose it in Stash's sorting, to the right of the button.
 
+The toolbar stays where it is when you click **R**. For this, the sorting is always as wide as its longest name.
+
 Your search and filters stay, so you can also shuffle only what they find. While the order is random, the button is darker.
 
 The plugin sets Stash's own Random sorting. It saves nothing and never changes your library.

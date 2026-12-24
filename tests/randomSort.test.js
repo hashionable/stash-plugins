@@ -6,10 +6,12 @@ const ReactDOM = require("react-dom");
 const { createRoot } = require("react-dom/client");
 const ReactRouterDOM = require("react-router-dom");
 
+const NAMES = { date: "Date", random: "Random", o_count: "O Count", o_count_sfw: "Number of likes", time: "Modification Time" };
+
 const pluginApi = (patches) => ({
   React,
   ReactDOM,
-  libraries: { ReactRouterDOM },
+  libraries: { ReactRouterDOM, Intl: { useIntl: () => ({ formatMessage: ({ id }) => NAMES[id] }) } },
   patch: { after: (name, patch) => patches.push({ name, patch }) },
 });
 
@@ -26,11 +28,22 @@ let root;
 let router;
 let change; // changes the state of the page, as in change({ selecting: true })
 
+const SORT_OPTIONS = [
+  { messageID: "date", value: "date" },
+  { messageID: "o_count", sfwMessageID: "o_count_sfw", value: "o_counter" },
+  { messageID: "time", value: "file_mod_time" },
+];
+
+/** As in Stash, the element of the sorting does not have the options itself: a component around it does. */
+const SortBySelect = () => h("div", { className: "btn-group sort-by-select" },
+  h("div", { className: "input-group-prepend" }, h("button", { className: "btn dropdown-toggle" }, "Date")),
+  h("button", { className: "btn" }, "v"));
+
 /** A list page of Stash, with the parts that matter here. Not patched yet. */
 function ListPage({ initially }) {
   const [state, setState] = useState({ toolbar: true, ...initially });
   change = (changes) => act(() => setState((before) => ({ ...before, ...changes })));
-  const { selecting, toolbar, version, loading, items = 0 } = state;
+  const { selecting, toolbar, version, loading, items = 0, options = SORT_OPTIONS } = state;
   return h("div", { className: "item-list-container" },
     toolbar && h("div", { key: version, className: "filtered-list-toolbar btn-toolbar" },
       selecting
@@ -38,7 +51,7 @@ function ListPage({ initially }) {
         : h(Fragment, null,
           h("div", { className: "search-term-input" }, h("input")),
           h("div", { className: "btn-group filter-group" }, h("button", null, "Filter")),
-          h("div", { className: "btn-group sort-by-select" }, h("button", null, "Date"))),
+          h(SortBySelect, { options })),
       h("div", { className: "list-operations" }, h("div", { className: "btn-group" },
         items > 0 && !loading && h("button", { className: "play-button" }, "Play"),
         h("div", { className: "dropdown" })))),
@@ -304,6 +317,46 @@ test("leaving the page while it loads, and coming back, works as before", async 
   assert.deepEqual(group(), REAL);
 });
 
+const minWidth = () => document.querySelector(".sort-by-select").style.minWidth;
+
+/** jsdom has no layout. Here every letter is 10 pixels wide, a line as wide as its longest name, and other things 40. */
+function useWidths(t) {
+  t.mock.method(Element.prototype, "getBoundingClientRect", function () {
+    const isRuler = this.classList.contains("rso-ruler");
+    return { width: isRuler ? Math.max(...[...this.children].map(({ textContent }) => 10 * textContent.length)) : 40 };
+  });
+}
+
+test("the sorting is as wide as its longest name, also after it was gone", async (t) => {
+  useWidths(t);
+  show();
+  assert.equal(minWidth(), `${10 * NAMES.time.length + 40}px`);
+  for (const changes of [{ selecting: true }, { selecting: false }, { version: 2 }]) {
+    change(changes);
+    await settle();
+  }
+  assert.equal(minWidth(), `${10 * NAMES.time.length + 40}px`);
+  assert.equal(document.querySelectorAll(".rso-ruler").length, 0);
+});
+
+test("the names for Stash's SFW mode count too", (t) => {
+  useWidths(t);
+  show("", { initially: { options: SORT_OPTIONS.slice(0, 2) } });
+  assert.equal(minWidth(), `${10 * NAMES.o_count_sfw.length + 40}px`);
+});
+
+test("where the names cannot be found, the sorting keeps its own width and the button works", (t) => {
+  useWidths(t);
+  for (const options of [null, [], [{ value: "date" }]]) {
+    show("sortby=date", { initially: { options } });
+    assert.equal(minWidth(), "");
+    assertInPlace();
+    click(t, 7);
+    assert.match(search(), /sortby=random_7/);
+    act(() => root.unmount());
+  }
+});
+
 test("leaving the page takes the button away, and coming back brings it again", async () => {
   show();
   act(() => router.push("/studios"));
@@ -357,7 +410,8 @@ test("without the parts it needs, nothing is patched and the console names what 
     return reported;
   };
   assert.deepEqual(load({ ...pluginApi(added), libraries: {} }), [[
-    "Random Sort is off, because these are missing: libraries.ReactRouterDOM.useHistory, libraries.ReactRouterDOM.useLocation",
+    "Random Sort is off, because these are missing: libraries.ReactRouterDOM.useHistory, " +
+    "libraries.ReactRouterDOM.useLocation, libraries.Intl.useIntl",
   ]]);
   assert.equal(load(undefined).length, 1);
   assert.equal(added.length, 0);

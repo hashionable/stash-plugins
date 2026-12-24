@@ -4,6 +4,18 @@ What changed in each plugin, newest first. The format follows [Keep a Changelog]
 
 ## Random Sort
 
+### 0.1.2 - 2026-12-24
+
+#### Changed
+
+- The sorting has a fixed width on each page, wide enough for its longest name. The toolbar no longer moves when the order changes to random.
+
+### 0.1.1 - 2026-12-24
+
+#### Fixed
+
+- The toolbar no longer jumps while a new random order loads.
+
 ### 0.1.0 - 2026-12-24
 
 #### Added

@@ -10,6 +10,33 @@
   min-width: 1.25em; /* as wide as the icons beside it */
 }
 
+/* The sorting has a fixed width, set in main.js. The name fills what the buttons beside it leave. */
+.rso-host ~ .sort-by-select {
+  max-width: 100%;
+}
+
+.rso-host ~ .sort-by-select > .input-group-prepend,
+.rso-host ~ .sort-by-select > .input-group-prepend > .btn {
+  flex: 1 1 auto;
+}
+
+.rso-host ~ .sort-by-select > .btn {
+  flex: none;
+}
+
+.rso-host ~ .sort-by-select > .input-group-prepend > .btn {
+  text-align: left;
+}
+
+/* Only there while main.js measures it. */
+.rso-ruler {
+  left: 0;
+  position: fixed;
+  top: 0;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
 .rso-stand-in {
   pointer-events: none;
 }

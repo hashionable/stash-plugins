@@ -1,6 +1,6 @@
 name: Random Sort
 description: Adds an R button to the Scenes, Images and Galleries pages that shows them in random order, and in a new one with every click.
-version: 0.1.1
+version: 0.1.2
 url: https://github.com/hashionable/stash-plugins
 ui:
   javascript:

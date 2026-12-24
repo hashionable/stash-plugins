@@ -17,6 +17,7 @@
     "ReactDOM.createPortal",
     "libraries.ReactRouterDOM.useHistory",
     "libraries.ReactRouterDOM.useLocation",
+    "libraries.Intl.useIntl",
     "patch.after",
   ];
 
@@ -30,6 +31,7 @@
   const { React, ReactDOM, libraries, patch } = window.PluginApi;
   const { createElement: h, useLayoutEffect, useRef, useState } = React;
   const { useHistory, useLocation } = libraries.ReactRouterDOM;
+  const { useIntl } = libraries.Intl;
 
   const isRandom = (sort) => /^random(_\d+)?$/.test(sort ?? "");
 
@@ -52,15 +54,43 @@
   }
 
   /**
+   * The names that the page can sort by, or none if they cannot be found. Stash draws them only once its menu opens, so
+   * they come from what React keeps with the element.
+   */
+  function findSortNames(sorting, intl) {
+    const key = Object.keys(sorting).find((name) => name.startsWith("__reactFiber$"));
+    let fiber = sorting[key];
+    while (fiber && !fiber.memoizedProps?.options?.[0]?.messageID) fiber = fiber.return;
+    return (fiber?.memoizedProps.options ?? [])
+      .flatMap(({ messageID, sfwMessageID }) => [messageID, sfwMessageID])
+      .filter(Boolean)
+      .map((id) => intl.formatMessage({ id }));
+  }
+
+  /** Makes the sorting as wide as its longest name needs, so that the toolbar stays where it is when the name changes. */
+  function fixWidth(sorting, intl) {
+    const names = findSortNames(sorting, intl);
+    const direction = sorting.querySelector(":scope > .btn");
+    if (!names.length || !direction) return;
+    const ruler = Object.assign(document.createElement("div"), { className: "btn rso-ruler" });
+    ruler.append(...names.map((name) => Object.assign(document.createElement("div"), { textContent: name })));
+    sorting.parentElement.append(ruler);
+    const width = ruler.getBoundingClientRect().width + direction.getBoundingClientRect().width;
+    ruler.remove();
+    sorting.style.minWidth = `${Math.ceil(width)}px`;
+  }
+
+  /**
    * Keeps an element of our own in Stash's toolbar, directly before the sorting, and returns it.
    * React does not know about it there. While something is selected there is no sorting, and the element is taken out.
    */
-  function useToolbarHost(marker) {
+  function useToolbarHost(marker, intl) {
     const [host] = useState(() => Object.assign(document.createElement("span"), { className: "rso-host" }));
 
     useLayoutEffect(() => {
       const surroundings = marker.current.parentElement;
       let toolbar = null;
+      let fixed = null; // the sorting that has its width
       const deadline = setTimeout(() => {
         console.warn("Random Sort: there is no R button, because the toolbar of this page was not found.");
       }, TOOLBAR_DEADLINE);
@@ -78,6 +108,10 @@
         const inPlace = host.parentElement === sorting.parentElement &&
           host.compareDocumentPosition(sorting) & Node.DOCUMENT_POSITION_FOLLOWING;
         if (!inPlace) sorting.before(host);
+        if (sorting !== fixed) {
+          fixed = sorting;
+          fixWidth(sorting, intl);
+        }
       }
 
       const observer = new MutationObserver(place);
@@ -139,7 +173,7 @@
     const history = useHistory();
     const { search } = useLocation();
     const marker = useRef(null);
-    const host = useToolbarHost(marker);
+    const host = useToolbarHost(marker, useIntl());
     const active = isRandom(new URLSearchParams(search).get("sortby"));
     const label = active ? "Shuffle again" : "Sort randomly";
 
