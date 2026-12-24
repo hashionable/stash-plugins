@@ -134,7 +134,7 @@ test("an error in the view closes it, is logged, and leaves the checker working"
 // --- Loading the plugin ---
 
 test("the manifest lists files that exist, each script ending with a newline", () => {
-  assert.deepEqual(manifestList("javascript"), ["core.js", "compare.js", "api.js", "search.js", "actions.js", "player.js", "facts.js", "view.js", "folderRow.js", "ui.js"]);
+  assert.deepEqual(manifestList("javascript"), ["core.js", "compare.js", "api.js", "search.js", "facts.js", "actions.js", "player.js", "view.js", "folderRow.js", "ui.js"]);
   assert.deepEqual(manifestList("css"), ["duplicateReview.css"]);
   for (const name of [...manifestList("javascript"), ...manifestList("css")]) {
     assert.ok(fs.readFileSync(path.join(pluginDir, name), "utf8").endsWith("\n"), name);

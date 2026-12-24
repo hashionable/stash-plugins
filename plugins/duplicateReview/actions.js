@@ -5,6 +5,7 @@
 
   const core = window.DuplicateReviewCore;
   const api = window.DuplicateReviewApi;
+  const { Badge } = window.DuplicateReviewFacts;
 
   // PluginApi is read when drawing, so this file loads whatever Stash provides.
   function h(...args) {
@@ -51,9 +52,18 @@
 
     // Gives the ID of the scene that was merged into, or nothing when cancelled. The
     // window starts over when it gets another `scenes` array, so there is only one.
+    // It only draws the titles, so they can hold the letters that tell equal names apart.
     function askMerge(kept, current) {
       const others = current.filter((scene) => scene.id !== kept.id);
-      const choices = [kept, ...others].map((scene) => ({ id: scene.id, title: sceneName(scene) }));
+      const choices = [kept, ...others].map((scene) => ({
+        id: scene.id,
+        title: h(
+          "span",
+          { className: "dr-choice" },
+          h(Badge, { index: current.indexOf(scene) }),
+          ` ${sceneName(scene)}`
+        ),
+      }));
       return new Promise((resolve) => {
         const onClose = (mergedId) => {
           if (mergedId) markChanged();

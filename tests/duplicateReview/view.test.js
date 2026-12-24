@@ -107,28 +107,26 @@ test("shows position, both copies and their file information", async (t) => {
   // Of the first copy, then of the second one.
   const facts = Object.fromEntries(
     [...view(stash).querySelectorAll(".dr-table tbody tr")].map((row) => {
-      const [left, name, right] = row.children;
+      const [name, left, right] = row.children;
       return [name.firstChild.textContent, [left.textContent, right.textContent]];
     })
   );
   assert.deepEqual(facts, {
     Resolution: ["1920x1080", "1920x1080"],
-    "Bit rate": ["2.35 mbps", "5.00 mbps \u25b2highest 2.1x"],
-    Size: ["\u25b2highest 1572.9x 1.5 MiB", "1000 B"],
-    Duration: ["\u25b2highest +1:01:35 1:02:05", "0:30"],
+    "Bit rate": ["2.35 mbps \u25bclowest", "5.00 mbps \u25b2highest"],
+    Size: ["1.5 MiB \u25b2highest", "1000 B \u25bclowest"],
+    Duration: ["1:02:05 \u25b2highest", "0:30 \u25bclowest"],
     Codec: ["h264", "h264"],
     Tags: ["+\u00a0Outdoor, +\u00a0Example", "none"],
     Performers: ["+\u00a0Alex (II), +\u00a0Sam", "none"],
     Groups: ["+\u00a0Series", "none"],
     Galleries: ["+\u00a0Stills, +\u00a0pack.zip, +\u00a0loose", "none"],
-    Other: ["+\u00a02 markers, +\u00a0O count 3, +\u00a03 files, +\u00a0organized", "none"],
+    Other: ["2 markers, O count 3, 3 files in this scene, organized", "none"],
   });
   assert.ok(view(stash).querySelector('td[title="Start - 1:05, Outdoor - 0:05"]'));
-  const paths = [...view(stash).querySelectorAll(".dr-paths li")].map((line) => line.textContent);
+  const paths = [...view(stash).querySelectorAll(".dr-paths > li")].map((line) => line.textContent);
   assert.deepEqual(paths, [
-    "Copy A/data/test/a.mp4",
-    "Copy A/data/test/other.mp4 (file 2: 1920x1080, 1000 B)",
-    "Copy A/data/test/small.mp4 (file 3: 640x360, 2 KiB)",
+    "Copy A/data/test/a.mp4/data/test/other.mp4/data/test/small.mp4",
     "Copy B/data/test/42.mp4",
   ]);
 });
@@ -141,7 +139,7 @@ test("the title link includes Stash's base path", async (t) => {
 test("a copy without files or a title is still shown", async (t) => {
   const stash = await openView(t, { groups: [[makeScene("41"), makeScene("42", { files: [], title: "" })]] });
   assert.equal(titleLink(cards(stash)[1]).textContent, "Scene 42");
-  assert.match(view(stash).querySelector(".dr-paths li:last-child").textContent, /No file/);
+  assert.match(view(stash).querySelector(".dr-paths > li:last-child").textContent, /No file/);
 });
 
 test("the sets are in the page's order, the largest first", async (t) => {

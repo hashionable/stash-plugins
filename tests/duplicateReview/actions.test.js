@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { inspect } = require("node:util");
+const { renderToStaticMarkup } = require("react-dom/server");
 const { API_KEY, createFakeStash, makeScene } = require("./support/fakeStash.js");
 
 const CHANGED = "This set changed. Check it again.";
@@ -65,11 +66,20 @@ function assertLinksTo(stash, id) {
   assert.equal(link.target, "_blank");
 }
 
+// The text of a React element.
+function drawnText(element) {
+  const box = document.createElement("div");
+  box.innerHTML = renderToStaticMarkup(element);
+  return box.textContent;
+}
+
 // --- What reached the server ---
 
 const requests = (stash, name) => stash.log.filter((entry) => entry.name === name).length;
 const fileIds = (stash, id) => stash.server.scenes.get(id).files.map((file) => file.id);
-const mergeChoices = (stash) => structuredClone(stash.dialogs.merge.props.scenes);
+// Stash's window draws each title as it is given: the copy's letter and its name.
+const mergeChoices = (stash) =>
+  Array.from(stash.dialogs.merge.props.scenes, ({ id, title }) => ({ id, title: drawnText(title) }));
 
 function assertNothingDeleted(stash) {
   assert.deepEqual(stash.server.deletedFiles, []);
@@ -93,9 +103,9 @@ test("Merge puts that copy first and passes a stable scenes array", async (t) =>
   const stash = await openView(t, { id: "43" });
   await merge(stash, "44");
   assert.deepEqual(mergeChoices(stash), [
-    { id: "44", title: "Scene 44" },
-    { id: "43", title: "Scene 43" },
-    { id: "47", title: "Scene 47" },
+    { id: "44", title: "Copy B Scene 44" }, // the letters of the view, not of this order
+    { id: "43", title: "Copy A Scene 43" },
+    { id: "47", title: "Copy C Scene 47" },
   ]);
   assert.equal(stash.dialogs.merge.props.show, true);
   await stash.render(); // draws everything again

@@ -36,7 +36,8 @@ const rowOf = (stash, label) =>
   [...table(stash).tBodies[0].rows].find((row) =>
     row.querySelector("th").textContent.startsWith(`${label},`)
   );
-const pathLines = (stash) => [...facts(stash).querySelectorAll(".dr-paths > li")];
+const pathLines = (stash) => [...facts(stash).querySelectorAll(".dr-paths > li")]; // one for each copy
+const pathsIn = (line) => texts(line.querySelectorAll(".dr-path"));
 const nameOf = (element) => element.getAttribute("aria-label") ?? element.textContent;
 const buttonNames = (scope) => [...scope.querySelectorAll("button")].map(nameOf);
 const button = (scope, name) =>
@@ -44,34 +45,32 @@ const button = (scope, name) =>
 
 // --- The table ---
 
-test("the facts are one table with A left and B right of the names", async (t) => {
-  const stash = await openView(t, two());
-  assert.equal(view(stash).querySelectorAll("table").length, 1);
-  assert.ok(view(stash).querySelector(".dr-two"));
-  assert.ok(!view(stash).querySelector(".dr-many"));
-  assert.deepEqual(texts(table(stash).tHead.rows[0].cells), ["Copy A", "Fact", "Copy B"]);
-  for (const row of table(stash).tBodies[0].rows) {
-    assert.deepEqual(cells(row).map((cell) => cell.tagName), ["TD", "TH", "TD"]);
-    assert.equal(cells(row)[1].scope, "row");
-  }
-  const labels = [...table(stash).tBodies[0].rows].map((row) => cells(row)[1].firstChild.textContent);
-  assert.deepEqual(labels, ["Resolution", "Bit rate", "Size", "Duration", "Codec", "Tags"]);
-  const [left, , right] = cells(rowOf(stash, "Bit rate"));
-  assert.ok(left.textContent.includes("8.21 mbps"));
-  assert.equal(right.textContent, "3.46 mbps");
-});
+for (const [group, layout, letters] of [
+  [two(), "dr-two", "AB"],
+  [three(), "dr-many", "ABC"],
+]) {
+  test(`${letters.length} copies: one table, the names on the left and one column each`, async (t) => {
+    const stash = await openView(t, group);
+    assert.equal(view(stash).querySelectorAll("table").length, 1);
+    assert.deepEqual(["dr-two", "dr-many"].filter((name) => view(stash).querySelector(`.${name}`)), [layout]);
+    const [corner, ...heads] = table(stash).tHead.rows[0].cells;
+    assert.equal(corner.textContent, "");
+    assert.deepEqual(texts(heads), [...letters].map((letter) => `Copy ${letter}`));
+    assert.ok(heads.every((head) => head.tagName === "TH" && head.scope === "col"));
+    for (const row of table(stash).tBodies[0].rows) {
+      assert.deepEqual(cells(row).map((cell) => cell.tagName), ["TH", ...heads.map(() => "TD")]);
+      assert.equal(cells(row)[0].scope, "row");
+    }
+  });
+}
 
-test("three copies: names on the left, one column each", async (t) => {
-  const stash = await openView(t, three());
-  assert.ok(view(stash).querySelector(".dr-many"));
-  assert.ok(!view(stash).querySelector(".dr-two"));
-  const [corner, ...heads] = table(stash).tHead.rows[0].cells;
-  assert.equal(corner.textContent, "");
-  assert.deepEqual(texts(heads), ["Copy A", "Copy B", "Copy C"]);
-  assert.ok(heads.every((head) => head.tagName === "TH" && head.scope === "col"));
-  for (const row of table(stash).tBodies[0].rows) {
-    assert.deepEqual(cells(row).map((cell) => cell.tagName), ["TH", "TD", "TD", "TD"]);
-  }
+test("the values are plain text, with nothing emphasised", async (t) => {
+  const [first, second] = two();
+  first.files.push({ ...first.files[0], id: "extra", path: "/data/c/two.mp4" });
+  const stash = await openView(t, [first, second]);
+  assert.equal(facts(stash).querySelectorAll("b, strong, em, u").length, 0);
+  assert.ok([...facts(stash).querySelectorAll("tbody td")].every((cell) => cell.className === ""));
+  assert.equal(cells(rowOf(stash, "Other"))[1].textContent, "2 files in this scene");
 });
 
 test("different and equal rows are marked, for screen readers too", async (t) => {
@@ -85,18 +84,13 @@ test("different and equal rows are marked, for screen readers too", async (t) =>
     assert.equal(header.textContent, text);
     assert.equal(header.querySelector(".dr-unseen").textContent, text.slice(text.indexOf(",")));
   }
-  assert.deepEqual(cells(different).map((cell) => cell.className), ["dr-value-different", "", "dr-value-different"]);
-  assert.deepEqual(cells(same).map((cell) => cell.className), ["dr-value-same", "", "dr-value-same"]);
 });
 
-test("arrows show the amount", async (t) => {
+test("arrows mark the highest and lowest of two", async (t) => {
   const stash = await openView(t, two());
-  const [left, , right] = cells(rowOf(stash, "Bit rate"));
-  const arrow = left.querySelector(".dr-arrow");
-  assert.equal(arrow.textContent, "\u25b2highest 2.4x");
-  assert.equal(arrow.querySelector("[aria-hidden]").textContent, "\u25b2");
-  assert.ok(left.firstElementChild === arrow, "on the outer side of A's value");
-  assert.ok(!right.querySelector(".dr-arrow"));
+  const [, first, second] = cells(rowOf(stash, "Bit rate"));
+  assert.deepEqual([first, second].map((cell) => cell.textContent), ["8.21 mbps \u25b2highest", "3.46 mbps \u25bclowest"]);
+  assert.equal(first.querySelector(".dr-arrow [aria-hidden]").textContent, "\u25b2");
 });
 
 test("with three copies the arrows say highest and lowest", async (t) => {
@@ -112,11 +106,11 @@ test("lists begin with what is not shared, and a copy without any says none", as
   const markers = [{ id: "1", title: "Start", seconds: 65, primary_tag: { id: "1", name: "Loop" } }];
   const [first, second] = two();
   const stash = await openView(t, [{ ...first, scene_markers: markers }, second]);
-  const [left, , right] = cells(rowOf(stash, "Tags"));
+  const [, left, right] = cells(rowOf(stash, "Tags"));
   assert.equal(left.textContent, "+\u00a0Loop, Fractal");
-  assert.deepEqual(texts(left.querySelectorAll("b")), ["+\u00a0Loop"]);
   assert.equal(right.textContent, "Fractal");
-  const [withMarkers, , without] = cells(rowOf(stash, "Other"));
+  const [, withMarkers, without] = cells(rowOf(stash, "Other"));
+  assert.equal(withMarkers.textContent, "1 marker"); // a plus would read as one more
   assert.equal(withMarkers.title, "Start - 1:05");
   assert.equal(without.textContent, "none");
   assert.equal(without.hasAttribute("title"), false);
@@ -124,25 +118,16 @@ test("lists begin with what is not shared, and a copy without any says none", as
 
 // --- The paths ---
 
-test("paths are whole, with every file", async (t) => {
+test("paths are whole and plain, with every file below its copy's one letter", async (t) => {
   const long = `/data/${"a long folder name/".repeat(20)}one  copy.mp4 `;
   const [first, second] = two();
   first.files[0].path = long;
   second.files.push({ ...second.files[0], id: "extra", path: "/data/<b>x</b>.mkv", width: 640, height: 360, size: 2048 });
   const stash = await openView(t, [first, second]);
-  assert.deepEqual(pathLines(stash).map((line) => line.querySelector(".dr-badge").textContent), [
-    "Copy A", "Copy B", "Copy B",
-  ]);
-  assert.deepEqual(pathLines(stash).map((line) => line.querySelector(".dr-path").textContent), [
-    long, "/data/b/one.mp4", "/data/<b>x</b>.mkv",
-  ]);
-  assert.deepEqual(texts(pathLines(stash)[2].querySelectorAll(".dr-file")), [" (file 2: 640x360, 2 KiB)"]);
-  assert.equal(facts(stash).querySelectorAll(".dr-file").length, 1);
-});
-
-test("the words of a path that differ are marked", async (t) => {
-  const stash = await openView(t, two());
-  assert.deepEqual(pathLines(stash).map((line) => texts(line.querySelectorAll(".dr-path b"))), [["a"], ["b"]]);
+  assert.deepEqual(pathLines(stash).map((line) => texts(line.querySelectorAll(".dr-badge"))), [["Copy A"], ["Copy B"]]);
+  assert.deepEqual(pathLines(stash).map(pathsIn), [[long], ["/data/b/one.mp4", "/data/<b>x</b>.mkv"]]);
+  assert.equal(pathLines(stash)[1].textContent, "Copy B/data/b/one.mp4/data/<b>x</b>.mkv"); // and no more
+  assert.equal(facts(stash).querySelectorAll(".dr-path *").length, 0);
 });
 
 // --- The facts area ---
@@ -166,7 +151,7 @@ test("the facts area is named and takes the focus, and the arrow keys still chan
   assert.ok(view(stash).textContent.includes("Set 3 of 3"));
 });
 
-test("with three copies, a letter goes to its picture", async (t) => {
+test("a letter in the table goes to its picture", async (t) => {
   const stash = await openView(t, three());
   const { prototype } = stash.window.Element;
   const shown = [];
@@ -176,11 +161,6 @@ test("with three copies, a letter goes to its picture", async (t) => {
   t.after(() => delete prototype.scrollIntoView);
   for (const letter of ["C", "A"]) await stash.click(button(table(stash), `Copy ${letter}`));
   assert.deepEqual(shown, [2, 0]);
-});
-
-test("with two copies the table has no buttons", async (t) => {
-  const stash = await openView(t, two());
-  assert.deepEqual(buttonNames(facts(stash)), []);
 });
 
 // --- Each copy ---
@@ -283,7 +263,7 @@ function mapping(stash) {
     names: copies(stash).map((copy) => buttonNames(copy)),
     heads: texts(table(stash).tHead.rows[0].cells).filter((text) => text.startsWith("Copy ")),
     sizes: texts(rowOf(stash, "Size").querySelectorAll("td")).map((text) => text.match(/\d+ B/)[0]),
-    paths: pathLines(stash).map((line) => `${letterOf(line)} ${line.querySelector(".dr-path").textContent}`),
+    paths: pathLines(stash).map((line) => `${letterOf(line)} ${pathsIn(line)}`),
   };
 }
 
@@ -331,7 +311,7 @@ test("when one of four copies is deleted, every letter, column, path and button 
   assert.deepEqual(mapping(stash), expected("31", "32", "33"));
   await assertActions("31", "32", "33");
 
-  await actOn("Delete", "A"); // two copies are left, so the table has another form
+  await actOn("Delete", "A"); // two copies are left, so the pictures have another form
   await stash.owner.deleteScenes();
   assert.deepEqual(mapping(stash), expected("32", "33"));
   await assertActions("32", "33");

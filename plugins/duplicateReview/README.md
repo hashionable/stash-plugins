@@ -45,7 +45,8 @@ Open **Settings > Tools > Scene duplicate checker**. The **Folder** row is right
 Click **Review** or a thumbnail.
 
 - **Next set:** use **Previous** and **Next**, or the arrow keys. **X** or Escape closes the view.
-- **Differences:** they are bold. An arrow marks the highest value, which is not always the better one.
+- **Differences:** those rows are shaded. Arrows mark the highest and lowest value. Higher is not always better.
+- **Several files:** a scene can hold more than one file. The table then says how many, and all of them are listed. The picture and the values are those of the first file.
 - **Play:** click the round button on a picture, or **Play all** to play all copies in step.
 - **Scene page:** click the title of a copy.
 
@@ -57,6 +58,10 @@ Both open Stash's own window. Nothing happens until you confirm there.
 |---|---|---|
 | **Merge** | Keeps this copy and adds the files of all the others to it. | All files stay, so this frees no disk space. |
 | **Delete** | Removes this copy from Stash. | Deleted only if **Delete file (and funscript)** is ticked. |
+
+In the merge window, the letters show which copy is which. The arrow points from the source to the copy that stays.
+
+If a scene holds several files, **Delete** with that box ticked deletes all of them.
 
 **Neither can be undone.** Deleted files are gone for good, unless you set a trash folder in Stash.
 

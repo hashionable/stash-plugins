@@ -1,8 +1,8 @@
-// The facts of a set's copies in one table, and the paths of their files below it.
+// The facts of a set's copies in one table, and the paths of their files next to it.
 (function () {
   "use strict";
 
-  const { copyLetter, compareRows, comparePaths } = window.DuplicateReviewCompare;
+  const { copyLetter, compareRows } = window.DuplicateReviewCompare;
 
   const NBSP = "\u00a0";
 
@@ -16,7 +16,7 @@
     return h("span", { className: "dr-unseen" }, children);
   }
 
-  // A copy's letter, as it is at its picture, in the table and at its paths.
+  // A copy's letter, as it is at its picture, in the table, at its paths and in Stash's merge window.
   function Badge({ index }) {
     return h("span", { className: "dr-badge" }, h(Unseen, null, "Copy "), copyLetter(index));
   }
@@ -24,37 +24,28 @@
   // --- The table ---
 
   // It means higher or lower, never better.
-  function Arrow({ direction, amount }) {
+  function Arrow({ direction }) {
     const [sign, word] = direction === "up" ? ["\u25b2", "highest"] : ["\u25bc", "lowest"];
     return h(
       "span",
       { className: "dr-arrow" },
       h("span", { "aria-hidden": true }, sign),
-      h(Unseen, null, word),
-      amount && ` ${amount}`
+      h(Unseen, null, word)
     );
   }
 
-  function ValueCell({ cell: { text, emphasis, arrow }, isArrowFirst }) {
-    const sign = arrow && h(Arrow, arrow);
-    return h(
-      "td",
-      { className: `dr-value-${emphasis}` },
-      isArrowFirst && sign,
-      isArrowFirst && sign && " ",
-      text,
-      !isArrowFirst && sign && " ",
-      !isArrowFirst && sign
-    );
+  function ValueCell({ cell: { text, arrow } }) {
+    return h("td", null, text, arrow && " ", arrow && h(Arrow, { direction: arrow }));
   }
 
+  // A plus marks what not every copy has. "Other" has none: "+ 3 files" would read as three more.
   // Each entry is kept on one line if it fits, together with its comma.
-  function ListCell({ cell: { own, shared, details } }) {
-    const entries = [...own.map((name) => h("b", null, `+${NBSP}${name}`)), ...shared];
+  function ListCell({ cell: { own, shared, details }, hasPlus }) {
+    const entries = [...own.map((name) => (hasPlus ? `+${NBSP}${name}` : name)), ...shared];
     const isLast = (i) => i === entries.length - 1;
     return h(
       "td",
-      { className: "dr-value-same", title: details },
+      { title: details },
       entries.length === 0
         ? "none"
         : h(
@@ -72,32 +63,20 @@
     );
   }
 
-  function Row({ row: { label, isDifferent, cells }, isForTwo }) {
-    const drawCell = (cell, i) =>
-      cell.own
-        ? h(ListCell, { key: i, cell })
-        : h(ValueCell, { key: i, cell, isArrowFirst: isForTwo && i === 0 });
-    const name = h(
-      "th",
-      { key: "name", scope: "row" },
-      label,
-      h(Unseen, null, isDifferent ? ", different" : ", same")
-    );
-    const drawn = cells.map(drawCell);
+  function Row({ row: { label, isDifferent, cells } }) {
     return h(
       "tr",
       { className: isDifferent ? "dr-different" : undefined },
-      isForTwo ? [drawn[0], name, drawn[1]] : [name, ...drawn]
+      h("th", { scope: "row" }, label, h(Unseen, null, isDifferent ? ", different" : ", same")),
+      cells.map((cell, i) =>
+        cell.own
+          ? h(ListCell, { key: i, cell, hasPlus: label !== "Other" })
+          : h(ValueCell, { key: i, cell })
+      )
     );
   }
 
-  // In a narrow window the pictures are not beside each other, and the names come in sight.
-  function HeadForTwo() {
-    const head = (text) => h("th", { scope: "col" }, h("span", { className: "dr-head" }, text));
-    return h("thead", null, h("tr", null, head("Copy A"), head("Fact"), head("Copy B")));
-  }
-
-  function HeadForMany({ count, onShowCopy }) {
+  function Head({ count, onShowCopy }) {
     const letters = Array.from({ length: count }, (_, i) =>
       h(
         "th",
@@ -114,46 +93,33 @@
 
   // --- The paths ---
 
-  function PathLine({ line: { copy, parts, details } }) {
+  // A copy's letter once, and every file of its scene.
+  function Paths({ index, files }) {
     return h(
       "li",
       null,
-      h(Badge, { index: copy }),
-      h(
-        "span",
-        null,
-        h(
-          "span",
-          { className: "dr-path" },
-          parts.map(({ text, isDifferent }, i) => h(isDifferent ? "b" : "span", { key: i }, text))
-        ),
-        details && h("span", { className: "dr-file" }, ` (${details})`)
-      )
+      h(Badge, { index }),
+      files.length === 0
+        ? "No file"
+        : h("ul", null, files.map(({ id, path }) => h("li", { key: id, className: "dr-path" }, path)))
     );
   }
 
-  /** onShowCopy(index) is called for a click on a copy's letter, with three copies or more. */
+  /** onShowCopy(index) is called for a click on a copy's letter in the table. */
   function Facts({ scenes, onShowCopy }) {
-    const isForTwo = scenes.length === 2;
     return h(
       "section",
       { className: "dr-facts", "aria-label": "Compare", tabIndex: 0 },
       h(
         "table",
         { className: "dr-table" },
-        isForTwo ? h(HeadForTwo) : h(HeadForMany, { count: scenes.length, onShowCopy }),
-        h(
-          "tbody",
-          null,
-          compareRows(scenes).map((row) => h(Row, { key: row.label, row, isForTwo }))
-        )
+        h(Head, { count: scenes.length, onShowCopy }),
+        h("tbody", null, compareRows(scenes).map((row) => h(Row, { key: row.label, row })))
       ),
       h(
         "ul",
         { className: "dr-paths", "aria-label": "Paths" },
-        comparePaths(scenes).map((line) =>
-          h(PathLine, { key: `${line.copy}-${line.fileNumber}`, line })
-        )
+        scenes.map(({ id, files }, index) => h(Paths, { key: id, index, files }))
       )
     );
   }

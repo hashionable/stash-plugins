@@ -467,8 +467,19 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 }
 
 .dr-facts {
+  align-content: flex-start;
+  align-items: flex-start;
+  background-color: #293742;
+  border-top: 2px solid #5c7080;
+  color: #f5f8fa;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.25em 2.5em;
+  justify-content: safe center;
+  max-height: 42vh;
   overflow: auto;
-  padding: 0.4em 0.5em 0.6em;
+  padding: 0.3em 0.75em 0.5em;
   position: relative;
 }
 
@@ -485,46 +496,35 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 .dr-table td,
 .dr-table th {
   border: 0;
+  font-weight: 400;
   overflow-wrap: anywhere;
-  padding: 0.16em 0.7em;
+  padding: 0.08em 0.7em;
   text-align: left;
   vertical-align: top;
 }
 
+.dr-table td,
+.dr-table thead th {
+  max-width: 12em;
+  min-width: 8.5em;
+}
+
+/* The names stay when many copies make the table scroll sideways. */
 .dr-table tbody th {
-  color: #a7b6c2;
-  font-weight: 400;
+  background-color: #293742;
+  left: 0;
   overflow-wrap: normal;
+  position: sticky;
   text-align: center;
   white-space: nowrap;
 }
 
-.dr-different > * {
+.dr-table .dr-different > * {
   background-color: #30404d;
 }
 
-.dr-table .dr-different th {
-  color: #fff;
-}
-
-.dr-value-same {
-  color: #a7b6c2;
-}
-
-.dr-value-near {
-  color: #f5f8fa;
-}
-
-.dr-value-different,
-.dr-entries b {
-  color: #fff;
-  font-weight: 700;
-}
-
 .dr-arrow {
-  color: #d3dee6;
   font-size: 0.85em;
-  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -540,14 +540,23 @@ body.dr-open:not(.modal-open) .hover-popover-content {
 }
 
 .dr-paths {
-  list-style: none;
-  margin: 0.3em auto 0;
-  max-width: 100%;
-  padding: 0;
-  width: fit-content;
+  flex: 1 1 30em;
+  margin: 0.3em 0 0;
+  max-width: max-content;
 }
 
-.dr-paths li {
+.dr-paths,
+.dr-paths ul {
+  list-style: none;
+  padding: 0;
+}
+
+.dr-paths ul {
+  margin: 0;
+  min-width: 0;
+}
+
+.dr-paths > li {
   align-items: baseline;
   display: flex;
   gap: 0.6em;
@@ -558,29 +567,42 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   font-size: 0.8em;
 }
 
-.dr-path,
-.dr-file {
-  font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, Menlo, monospace;
-  font-size: 0.86em;
-  overflow-wrap: anywhere;
-}
-
 /* Every space keeps its width, also two in a row and one at the end. */
 .dr-path {
-  color: #a7b6c2;
+  overflow-wrap: anywhere;
+  padding: 0.06em 0;
   white-space: break-spaces;
 }
 
-.dr-path b {
-  color: #fff;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: #8a9ba8;
-  text-underline-offset: 0.2em;
+.dr-jump {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
 }
 
-.dr-file {
-  color: #d3dee6;
+/* --- Stash's merge window, while the view is open --- */
+
+.dr-choice .dr-badge {
+  height: 1.5em;
+  margin-right: 0.2em;
+  min-width: 1.5em;
+}
+
+/* Stash's button to swap the two shows arrows to the left and right. The files go from the
+   source down to the destination. */
+.dr-open .modal .form-container .form-group.justify-content-center > .btn > svg {
+  display: none;
+}
+
+.dr-open .modal .form-container .form-group.justify-content-center > .btn::before {
+  background-color: currentColor;
+  content: "";
+  display: block;
+  height: 1.25em;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v11M3.5 8.5 8 13l4.5-4.5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 1.25em;
 }
 
 /* --- Two copies: no scrolling. The pictures give way, so that the facts always fit. --- */
@@ -596,42 +618,17 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   min-height: 0;
 }
 
-/* The usual height is reserved, so that the buttons stay in place from set to set. */
+/* The usual height is reserved, so that the buttons stay in place from set to set. The facts
+   take what the pictures leave. */
 .dr-two .dr-facts {
-  flex: none;
+  flex: 1 0 auto;
   max-height: 50vh;
   min-height: min(19.5em, 50vh);
 }
 
-.dr-two .dr-table {
-  margin: 0 auto;
-  table-layout: fixed;
-  width: min(100%, 68em);
-}
-
-.dr-two .dr-table th:nth-child(2) {
-  width: 7.5em;
-}
-
-.dr-two .dr-table td:first-child {
-  text-align: right;
-}
-
-.dr-two td:first-child .dr-entries {
-  justify-content: flex-end;
-}
-
-/* The letters at the buttons head the columns, so here the names are not shown. */
-.dr-two .dr-table thead th {
-  padding-block: 0;
-}
-
-.dr-head {
-  clip-path: inset(50%);
-  height: 1px;
-  overflow: hidden;
-  position: absolute;
-  width: 1px;
+/* Two columns leave room for long lists of tags. */
+.dr-two .dr-table td {
+  max-width: clamp(12em, 18vw, 20em);
 }
 
 /* --- Three or more: the pictures scroll, and the facts stay below them. --- */
@@ -658,55 +655,6 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   height: min(100cqw * 9 / 16, 100cqh - var(--dr-strip) - 1.25em);
 }
 
-.dr-many .dr-facts {
-  align-items: flex-start;
-  background-color: #293742;
-  border-top: 2px solid #5c7080;
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 0.25em 2.5em;
-  justify-content: safe center;
-  max-height: 42vh;
-  padding: 0.3em 0.75em 0.5em;
-}
-
-.dr-many .dr-table td,
-.dr-many .dr-table th {
-  padding-block: 0.08em;
-}
-
-.dr-many .dr-table td,
-.dr-many .dr-table thead th {
-  max-width: 12em;
-  min-width: 8.5em;
-}
-
-/* The names stay when many copies make the table scroll sideways. */
-.dr-many .dr-table tbody th {
-  background-color: #293742;
-  left: 0;
-  position: sticky;
-}
-
-.dr-many .dr-table .dr-different th {
-  background-color: #30404d;
-}
-
-.dr-many .dr-paths {
-  flex: 1 1 30em;
-  margin: 0.3em 0 0;
-  max-width: max-content;
-}
-
-.dr-jump {
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  padding: 0;
-}
-
 @media (max-height: 760px) {
   .dr-table {
     border-spacing: 0 1px;
@@ -716,20 +664,16 @@ body.dr-open:not(.modal-open) .hover-popover-content {
     min-height: min(17em, 50vh);
   }
 
-  .dr-two .dr-table tbody :is(td, th) {
-    padding-block: 0.03em;
-  }
-
-  .dr-many .dr-facts {
+  .dr-facts {
     padding-block: 0.2em;
   }
 
-  .dr-many .dr-table :is(td, th) {
+  .dr-table :is(td, th) {
     line-height: 1.35;
     padding-block: 0;
   }
 
-  .dr-many .dr-badge {
+  .dr-facts .dr-badge {
     font-size: 0.85em;
     height: 1.45em;
   }
@@ -779,29 +723,12 @@ body.dr-open:not(.modal-open) .hover-popover-content {
   }
 
   .dr-two .dr-facts {
-    background-color: #293742;
-    border-top: 2px solid #5c7080;
+    flex: none;
     max-height: 42vh;
     min-height: 0;
   }
 
-  /* The pictures are no longer beside each other, so the columns need their names. */
-  .dr-two .dr-table thead th {
-    padding-block: 0.16em;
-  }
-
-  .dr-two .dr-table thead th:first-child {
-    text-align: right;
-  }
-
-  .dr-two .dr-table th:not(:nth-child(2)) > .dr-head {
-    clip-path: none;
-    height: auto;
-    position: static;
-    width: auto;
-  }
-
-  .dr-many .dr-paths {
+  .dr-paths {
     flex-basis: 100%;
   }
 }

@@ -12,6 +12,18 @@ What changed in each plugin, newest first. The format follows [Keep a Changelog]
 
 ## Duplicate Review
 
+### 0.2.1 - 2026-12-24
+
+#### Added
+
+- The merge window shows the letter of each copy, and an arrow from the source to the destination.
+
+#### Changed
+
+- Sets of two have the same layout as larger sets.
+- All values and paths are plain text. Each letter is shown once, with all files of that copy.
+- A copy with several files says "3 files in this scene".
+
 ### 0.2.0 - 2026-12-24
 
 #### Added
