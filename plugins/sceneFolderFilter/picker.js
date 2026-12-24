@@ -121,6 +121,13 @@
       const treePlace = useRef(null); // where the tree was before a change; see rememberTreePlace
       const shown = useRef(false);
 
+      // The pop-up opens at the current folder. That ends when the list is there, or when the user is quicker.
+      const goingToCurrent = useRef(currentIds.length > 0);
+      const [parentIds, setParentIds] = useState(null); // the folders that the current one is in
+      const stayHere = useCallback(() => {
+        goingToCurrent.current = false;
+      }, []);
+
       // Replies that arrive after the pop-up has closed are dropped.
       const whileShown = useCallback((promise, onReply, onFailure) => {
         promise.then(
@@ -162,6 +169,14 @@
           setTop(readyTree(folders));
           if (folders.length === 1 && folders[0].hasChildren) toggle(folders[0], true);
         }, () => setTop(FAILED));
+      }, []);
+
+      const openParents = useCallback(() => {
+        whileShown(api.parentIds(currentIds), (ids) => {
+          if (!goingToCurrent.current) return;
+          ids.forEach((id) => toggle({ id }, true));
+          setParentIds(ids);
+        }, stayHere); // for example because the folder is gone; the pop-up then opens as without a filter
       }, []);
 
       const lookUpFavorites = useCallback((paths) => {
@@ -213,6 +228,7 @@
         else searchBox.current.focus({ preventScroll: true });
         loadTop();
         loadFavorites();
+        if (goingToCurrent.current) openParents();
         return () => {
           shown.current = false;
         };
@@ -265,6 +281,20 @@
         const { scrollTop, offset, starChanged } = treePlace.current;
         list.current.scrollTop = scrollTop + (starChanged ? treeSection.current.offsetTop - offset : 0);
         treePlace.current = null;
+      });
+
+      // Waits for all folders on the way, because each one that arrives later could move the current folder.
+      useLayoutEffect(() => {
+        if (!goingToCurrent.current || !parentIds || !treeSection.current) return;
+        if ([top, ...parentIds.map((id) => subfolders[id])].some(({ status }) => status === "loading")) return;
+        goingToCurrent.current = false;
+        const current = treeSection.current.querySelector("[aria-current]")?.closest(".sff-row");
+        if (!current) return;
+        const { clientHeight, offsetTop } = list.current;
+        const place = current.offsetTop - offsetTop;
+        // If it can be seen without scrolling, the favorites stay in view too.
+        if (place + current.offsetHeight <= clientHeight) return;
+        list.current.scrollTop = place - (clientHeight - current.offsetHeight) / 2;
       });
 
       function row(folder, extra) {
@@ -340,6 +370,7 @@
       }
 
       function changeText({ target }) {
+        stayHere();
         if (!query) rememberTreePlace();
         setText(target.value);
         onSearching(Boolean(target.value.trim()));
@@ -356,7 +387,14 @@
           value: text,
           onChange: changeText,
         }),
-        h("div", { ref: list, className: "sff-list", tabIndex: -1 },
+        h("div", {
+          ref: list,
+          className: "sff-list",
+          tabIndex: -1,
+          onKeyDown: stayHere,
+          onPointerDown: stayHere,
+          onWheel: stayHere,
+        },
           query ? searchResults() : favoritesAndTree()),
         // Below the list, so that it does not push the folders away from the pointer.
         saveError !== null && h("div", { className: "sff-error bg-danger text-white rounded", role: "alert" },

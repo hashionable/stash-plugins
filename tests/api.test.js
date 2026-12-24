@@ -68,6 +68,14 @@ test("isTop tells which folders have no parent in Stash, whatever their path loo
     [["/data/Cooking", false], ["/data/Workshop", false], ["/data/Workshop/Tools", false]]);
 });
 
+test("parentIds gives the folders at all levels above, each once", async () => {
+  fakeStash({ folders: library });
+  assert.deepEqual(await api.parentIds(["6"]), ["2", "1"]);
+  assert.deepEqual(await api.parentIds(["6", "3"]), ["2", "1"]);
+  assert.deepEqual(await api.parentIds(["1"]), []);
+  await assert.rejects(api.parentIds(["99"]), /not found/);
+});
+
 test("a long list of subfolders comes whole", async () => {
   const children = Array.from({ length: 500 }, (_, index) => ({ id: `c${index}`, path: `/data/${index}`, parent: "1" }));
   fakeStash({ folders: [{ id: "1", path: "/data" }, ...children] });

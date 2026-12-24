@@ -365,8 +365,13 @@ function layOut(t) {
   // This hides the one that jsdom has on Element.prototype.
   Object.defineProperty(HTMLElement.prototype, "scrollTop", { get: scrollTop, set: scrollTo, configurable: true });
   t.after(() => delete HTMLElement.prototype.scrollTop);
+  t.mock.getter(HTMLElement.prototype, "offsetHeight", () => ROW_HEIGHT);
+  t.mock.getter(HTMLElement.prototype, "clientHeight", () => LIST_HEIGHT);
   t.mock.getter(HTMLElement.prototype, "offsetTop", function offsetTop() {
     scrollTop();
+    if (this.matches(".sff-row")) {
+      return ROW_HEIGHT * [...document.querySelectorAll(".sff-row, .sff-message")].indexOf(this);
+    }
     if (!this.matches(".sff-tree")) return 0;
     const errorAbove = document.querySelector("[role=alert] ~ .sff-list");
     return height(section("Favorites")) + (errorAbove ? ERROR_HEIGHT : 0);
@@ -671,6 +676,123 @@ test("folders in currentIds are marked with aria-current", async () => {
   const marked = [...document.querySelectorAll("[aria-current]")];
   assert.deepEqual(marked, [button("Cooking", section("Favorites")), button("Cooking", section("All folders"))]);
   assert.deepEqual(marked.map((element) => element.getAttribute("aria-current")), ["true", "true"]);
+});
+
+const trips = Array.from({ length: 10 }, (_, index) => ({ id: `t${index}`, path: `/data/Trip ${index}`, parent: "1" }));
+const deepLibrary = [
+  { id: "1", path: "/data" },
+  ...trips,
+  { id: "a", path: "/data/Trip 7/Lake", parent: "t7" },
+  { id: "b", path: "/data/Trip 7/Lake/Boats", parent: "a" },
+  { id: "c", path: "/data/Trip 7/Lake/Boats/Red", parent: "b" },
+  { id: "8", path: "/backup" },
+  { id: "9", path: "/backup/Old", parent: "8" },
+];
+/** Where the row of a folder in the tree is in the visible part of the list. */
+const visiblePlace = (name, scrollTop) =>
+  button(name, section("All folders")).closest(".sff-row").offsetTop - scrollTop();
+const MIDDLE = (LIST_HEIGHT - ROW_HEIGHT) / 2;
+
+test("the pop-up opens at the current folder, with the folders it is in open", async (t) => {
+  const { scrollTop } = layOut(t);
+  await open({ folders: deepLibrary }, ["b"]);
+  assert.deepEqual(tree(), ["backup", "data", ...trips.slice(0, 8).map(({ path }) => path.slice(6)),
+    "Lake", "Boats", "Trip 8", "Trip 9"]);
+  assert.equal(button("Show subfolders of Boats").getAttribute("aria-expanded"), "false");
+  assert.equal(button("Show subfolders of backup").getAttribute("aria-expanded"), "false");
+  assert.equal(visiblePlace("Boats", scrollTop), MIDDLE);
+});
+
+test("the pop-up goes to the folder in the tree, also if it is a favorite", async (t) => {
+  const { scrollTop } = layOut(t);
+  await open({ folders: deepLibrary, settings: { favorites: ["/data/Trip 7/Lake/Boats"] } }, ["b"]);
+  assert.deepEqual(favorites(), ["Boats"]);
+  assert.equal(visiblePlace("Boats", scrollTop), MIDDLE);
+});
+
+test("without a filter, or if the current folder can be seen anyway, the list stays at the top", async (t) => {
+  const { scrollTop } = layOut(t);
+  const cases = [[[], ["backup", "data"]], [["8"], ["backup", "data"]], [["t1"], ["backup", "data", "Trip 0", "Trip 1"]]];
+  for (const [current, expected] of cases) {
+    await open({ folders: deepLibrary }, current);
+    assert.deepEqual([tree().slice(0, 4), scrollTop()], [expected, 0]);
+    act(() => root.unmount());
+    document.body.replaceChildren();
+  }
+});
+
+test("the pop-up waits for the slowest folder on the way", async (t) => {
+  const { scrollTop } = layOut(t);
+  fakeStash({ folders: deepLibrary });
+  const client = window.PluginApi.utils.StashService.getClient();
+  const { query } = client;
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  client.query = async (options) => {
+    const reply = await query(options);
+    if (options.variables?.folder_filter?.parent_folder?.value?.includes("1")) await held;
+    return reply;
+  };
+  show(["b"]);
+  await settle();
+  assert.deepEqual([tree(), scrollTop()], [["backup", "data"], 0]);
+  release();
+  await settle();
+  assert.equal(visiblePlace("Boats", scrollTop), MIDDLE);
+});
+
+test("with several current folders, all are shown, and the pop-up goes to the first", async (t) => {
+  const { scrollTop } = layOut(t);
+  await open({ folders: deepLibrary }, ["b", "a", "9"]);
+  assert.ok(["Old", "Lake", "Boats"].every((name) => tree().includes(name)));
+  assert.equal(scrollTop(), 0);
+});
+
+test("a current folder that Stash no longer knows opens the pop-up as without a filter", async () => {
+  await open({ folders: library }, ["99"]);
+  assert.deepEqual(tree(), ["data", "Cooking", "Workshop"]);
+  assert.ok(!says("Could not load the folders."));
+});
+
+test("the way to the current folder may fail halfway, and Try again goes on", async () => {
+  const stash = fakeStash({ folders: deepLibrary });
+  const release = stash.hold();
+  show(["b"]);
+  await settle();
+  stash.failNext("no answer", "load");
+  release();
+  await settle();
+  assert.equal(buttons("Try again").length, 1);
+  await click(button("Try again"));
+  assert.ok(tree().includes("Boats"));
+});
+
+test("who is quicker than Stash is not taken to the current folder", async (t) => {
+  useFakeTime(t);
+  const { scrollTo, scrollTop } = layOut(t);
+  const inList = (event) => document.querySelector(".sff-list").dispatchEvent(event);
+  const actions = {
+    wheel: () => inList(new window.WheelEvent("wheel", { bubbles: true })),
+    press: () => inList(new window.MouseEvent("pointerdown", { bubbles: true })),
+    key: () => inList(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })),
+    search: () => type("trip"),
+  };
+  for (const [name, action] of Object.entries(actions)) {
+    const stash = fakeStash({ folders: deepLibrary });
+    show(["b"]);
+    const release = stash.hold(); // The first requests are answered, those for the way to the folder are not.
+    await settle();
+    act(action);
+    release();
+    await settle();
+    if (name === "search") type("");
+    assert.equal(scrollTop(), 0, name);
+    scrollTo(0);
+    act(() => root.unmount());
+    document.body.replaceChildren();
+  }
 });
 
 test("names have the full path as title, and a gray favorite also says why", async () => {

@@ -11,6 +11,10 @@
     query SceneFolderFilterFolders($folder_filter: FolderFilterType, $filter: FindFilterType) {
       findFolders(folder_filter: $folder_filter, filter: $filter) { ${FOLDERS} }
     }`;
+  const FIND_PARENTS = `
+    query SceneFolderFilterParents($ids: [ID!]) {
+      findFolders(ids: $ids, filter: { per_page: ${ALL} }) { folders { id parent_folders { id } } }
+    }`;
   const LOAD_SETTINGS = `
     query SceneFolderFilterSettings {
       configuration { plugins(include: ["${PLUGIN_ID}"]) }
@@ -69,6 +73,12 @@
 
   async function subfolders(id) {
     return findFolders({ parent_folder: { value: [id], modifier: "INCLUDES", depth: 0 } });
+  }
+
+  /** The ids of all folders that these folders are in, at any level. Fails if Stash does not know one of them. */
+  async function parentIds(ids) {
+    const { findFolders: found } = await load(FIND_PARENTS, { ids });
+    return [...new Set(found.folders.flatMap((folder) => folder.parent_folders.map(({ id }) => id)))];
   }
 
   async function searchFolders(text) {
@@ -150,7 +160,7 @@
     });
   }
 
-  const api = { topFolders, subfolders, searchFolders, findByPaths, loadFavorites, setFavorite };
+  const api = { topFolders, subfolders, parentIds, searchFolders, findByPaths, loadFavorites, setFavorite };
 
   if (typeof window !== "undefined") {
     window.SceneFolderFilter = Object.assign(window.SceneFolderFilter || {}, { api });

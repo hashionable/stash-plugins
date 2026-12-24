@@ -51,7 +51,7 @@ While a folder is chosen, its name is on the button:
 ![The button with the name of the chosen folder, and the x that clears it](../../docs/images/folder-active.png)
 
 - **Show all folders again:** click the **x** beside the name. Your search, sorting and other filters stay.
-- **Change to another folder:** click the button and choose it. The new folder replaces the old one.
+- **Change to another folder:** click the button and choose it. The pop-up opens at the current folder, so the folders beside it are close by. Scroll up for your favorites. The new folder replaces the old one.
 
 The plugin sets Stash's own Folder filter. A folder that you choose in Stash's filters therefore also shows on the button, and the x clears it there too.
 
