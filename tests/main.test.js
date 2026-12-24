@@ -165,7 +165,8 @@ async function openPopup() {
 
 function assertInPlace() {
   assert.equal(hosts().length, 1);
-  assertSame(hosts()[0].nextElementSibling, toolbarSearch());
+  assertSame(hosts()[0].previousElementSibling, toolbarSearch());
+  assert.ok(hosts()[0].nextElementSibling.querySelector(".filter-button"));
   assert.ok(hosts()[0].contains(folderButton()));
 }
 
@@ -190,7 +191,7 @@ afterEach(() => {
   assert.deepEqual(calls(console.warn), []);
 });
 
-test("the button is directly left of the search box", async () => {
+test("the button is directly right of the search box", async () => {
   await open();
   assertInPlace();
   assert.equal(folderButton().textContent, "");
@@ -254,9 +255,9 @@ test("another plugin that wants the same place does not start an endless fight",
   const other = document.createElement("span");
   let moves = 0;
   const observer = new MutationObserver(() => {
-    if (moves < 50 && other.nextElementSibling !== toolbarSearch()) {
+    if (moves < 50 && other.previousElementSibling !== toolbarSearch()) {
       moves++;
-      toolbarSearch().before(other);
+      toolbarSearch().after(other);
     }
   });
   observer.observe(toolbar(), { childList: true });
@@ -265,7 +266,7 @@ test("another plugin that wants the same place does not start an endless fight",
   observer.disconnect();
   assert.equal(moves, 1);
   assert.equal(hosts().length, 1);
-  assertSame(hosts()[0].nextElementSibling, other);
+  assertSame(hosts()[0].previousElementSibling, other);
 });
 
 test("only the surroundings of the list are watched, and only while the page is shown", async (t) => {
@@ -281,10 +282,10 @@ test("only the surroundings of the list are watched, and only while the page is 
 
 test("a change in the list of scenes leaves the button alone", async (t) => {
   await open();
-  const before = t.mock.method(Element.prototype, "before");
+  const after = t.mock.method(Element.prototype, "after");
   change({ scenes: 40 });
   await settle();
-  assert.equal(calls(before).length, 0);
+  assert.equal(calls(after).length, 0);
   assertInPlace();
 });
 
@@ -658,6 +659,47 @@ test("the pop-up is no higher than the room below the button", async (t) => {
     assert.equal(popup().style.maxHeight, expected);
     await pressEscape();
   }
+});
+
+test("the pop-up is wider while there is search text, and at once inside the window", async (t) => {
+  // jsdom has no layout, so the window and the pop-up get their widths here.
+  t.mock.getter(document.documentElement, "clientWidth", () => 1000);
+  t.mock.getter(HTMLElement.prototype, "offsetWidth", function offsetWidth() {
+    if (!this.matches(".sff-popover")) return 0;
+    return this.classList.contains("sff-searching") ? 800 : 500;
+  });
+  const left = () => Number(/^translate(?:3d)?\((-?[\d.]+)px/.exec(popup().style.transform)[1]);
+  await open();
+  for (const [buttonLeft, browsing, searching] of [[100, 100, 100], [400, 400, 192], [900, 492, 192]]) {
+    folderButton().getBoundingClientRect = () => new DOMRect(buttonLeft, 60, 40, 40);
+    await openPopup();
+    assert.equal(left(), browsing);
+    const input = popup().querySelector("input");
+    // Nothing is awaited in between, because the browser could draw the pop-up in the wrong place then.
+    for (const text of ["c", "co", "", "  ", "  c"]) {
+      typeInPopup(text);
+      const wide = text.includes("c");
+      assert.equal(popup().classList.contains("sff-searching"), wide, `"${text}"`);
+      assert.equal(left(), wide ? searching : browsing, `"${text}" with the button at ${buttonLeft}`);
+      assertSame(document.activeElement, input);
+      assert.equal(input.value, text);
+    }
+    await pressEscape();
+  }
+});
+
+test("after closing during a search, the pop-up opens again as for browsing", async () => {
+  await open();
+  for (const close of [pressEscape, () => press(folderButton()), () => press(toolbarSearch())]) {
+    await openPopup();
+    assert.ok(!popup().classList.contains("sff-searching"));
+    typeInPopup("cook");
+    assert.ok(popup().classList.contains("sff-searching"));
+    await close();
+    assert.ok(!popup());
+  }
+  await openPopup();
+  assert.ok(!popup().classList.contains("sff-searching"));
 });
 
 test("leaving the page removes the button without errors", async () => {

@@ -85,6 +85,11 @@
   padding-left: 0.25rem;
 }
 
+/* Without a star, a folder is as wide as the others. */
+.sff-row .sff-folder:last-child {
+  margin-right: 2rem;
+}
+
 .sff-folder[aria-current] {
   font-weight: bold;
 }
@@ -99,13 +104,19 @@
   white-space: nowrap;
 }
 
-/* Too long a parent folder is cut at its start, because its end tells more. */
+/* Where a name and its parent folder do not both fit, the parent folder gives way first, but it keeps this width, or that
+   of its text if that is less. For this, the text has to be cut in .sff-path and not here. */
 .sff-parent {
-  direction: rtl;
-  flex: 1 1 35%;
+  flex: 1 100000 max-content;
   font-size: 0.875em;
   margin-left: 0.5rem;
-  min-width: 0;
+  width: 38%;
+}
+
+/* Too long a parent folder is cut at its start, because its end tells more. */
+.sff-path {
+  direction: rtl;
+  display: block;
   overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
@@ -194,9 +205,13 @@
   display: flex;
   flex-direction: column;
   margin-top: 0.25rem;
-  max-width: calc(100vw - 1rem);
+  max-width: calc(100% - 1rem); /* of the page, so without its scrollbar */
   outline: 0;
-  width: 22rem;
+  width: 36rem;
+}
+
+.sff-popover.sff-searching {
+  width: 56rem;
 }
 
 .sff-popover .popover-body,

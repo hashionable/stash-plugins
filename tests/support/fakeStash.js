@@ -23,7 +23,14 @@
     input FindFilterType { per_page: Int, sort: String }
 
     type BasicFile { id: ID! }
-    type Folder { id: ID!, path: String!, basename: String!, zip_file: BasicFile, sub_folders: [Folder!]! }
+    type Folder {
+      id: ID!
+      path: String!
+      basename: String!
+      parent_folder: Folder
+      zip_file: BasicFile
+      sub_folders: [Folder!]!
+    }
     type FindFoldersResultType { folders: [Folder!]! }
     type ConfigResult { plugins(include: [ID!]): PluginConfigMap! }
 
@@ -113,6 +120,7 @@
       id: folder.id,
       path: folder.path,
       basename: basename(folder.path),
+      parent_folder: () => folders.filter(({ id }) => String(id) === String(folder.parent)).map(toFolder)[0],
       zip_file: folder.zip ? { id: `zip-${folder.id}` } : null,
       sub_folders: () => folders.filter(({ parent }) => String(parent) === String(folder.id)).map(toFolder),
     });

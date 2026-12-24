@@ -58,14 +58,16 @@
     const failedMessage = (onRetry, level) => h(Message, { level, onRetry }, "Could not load the folders.");
 
     // "open" is left out where a folder cannot be opened, as in Favorites. A favorite's id is null if Stash does not
-    // know the folder, and undefined while that is being looked up.
+    // know the folder, and undefined while that is being looked up. Top-level folders have no star. A favorite does not
+    // say that it is one, so one that was starred earlier can still be removed there.
     const Row = memo(function Row({ folder, level = 0, parent, open, current, starred, onToggle, onChoose, onStar }) {
-      const { id, name, path } = folder;
+      const { id, name, path, isTop } = folder;
       const title = id === null ? `${path}\nStash does not know this folder anymore.` : path;
       const label = [
         h(Icon, { key: "icon", name: "folder" }),
         h("span", { key: "name", className: "sff-name" }, name),
-        parent && h("span", { key: "parent", className: "sff-parent text-muted" }, h("bdi", { dir: "ltr" }, parent)),
+        parent && h("span", { key: "parent", className: "sff-parent text-muted" },
+          h("span", { className: "sff-path" }, h("bdi", { dir: "ltr" }, parent))),
       ];
       return h("div", { className: "sff-row", style: indent(level) },
         open !== undefined && h("button", {
@@ -84,7 +86,7 @@
             "aria-current": current || undefined,
             onClick: () => onChoose({ id, path }),
           }, label),
-        h("button", {
+        !isTop && h("button", {
           type: "button",
           className: `btn minimal sff-star${starred ? " text-warning" : ""}`,
           "aria-label": starred ? `Remove ${name} from favorites` : `Add ${name} to favorites`,
@@ -94,7 +96,7 @@
         }, h(Icon, { name: "star" })));
     });
 
-    return function Picker({ currentIds, onChoose }) {
+    return function Picker({ currentIds, onChoose, onSearching }) {
       const [text, setText] = useState("");
       const query = text.trim();
 
@@ -340,6 +342,7 @@
       function changeText({ target }) {
         if (!query) rememberTreePlace();
         setText(target.value);
+        onSearching(Boolean(target.value.trim()));
       }
 
       return h("div", { className: "sff-picker" },

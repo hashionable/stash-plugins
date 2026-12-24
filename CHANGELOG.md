@@ -4,6 +4,14 @@ What changed in each plugin, newest first. The format follows [Keep a Changelog]
 
 ## Scene Folder Filter
 
+### 0.1.1 - 2026-12-24
+
+#### Changed
+
+- The folder button is now to the right of the search box.
+- The pop-up is wider, and wider still while you search, so that long names and the places of folders can be read.
+- Top-level folders have no star. If you starred one earlier, it stays in your favorites until you remove it there.
+
 ### 0.1.0 - 2026-12-24
 
 #### Added

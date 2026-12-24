@@ -6,7 +6,7 @@
   const ALL = -1;
   const TIME_LIMIT = 15000;
 
-  const FOLDERS = "folders { id path basename sub_folders { zip_file { id } } }";
+  const FOLDERS = "folders { id path basename parent_folder { id } sub_folders { zip_file { id } } }";
   const FIND_FOLDERS = `
     query SceneFolderFilterFolders($folder_filter: FolderFilterType, $filter: FindFilterType) {
       findFolders(folder_filter: $folder_filter, filter: $filter) { ${FOLDERS} }
@@ -49,10 +49,10 @@
     return data;
   }
 
-  function toFolder({ id, path, basename, sub_folders: subfolders }) {
+  function toFolder({ id, path, basename, parent_folder: parent, sub_folders: subfolders }) {
     // Stash gives a Windows drive the basename "\".
     const name = /^[\\/]?$/.test(basename) ? path : basename;
-    return { id, path, name, hasChildren: subfolders.some((folder) => !folder.zip_file) };
+    return { id, path, name, isTop: !parent, hasChildren: subfolders.some((folder) => !folder.zip_file) };
   }
 
   async function findFolders(filter, perPage = ALL) {

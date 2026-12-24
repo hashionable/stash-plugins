@@ -44,7 +44,8 @@ const settle = () => act(() => new Promise(setImmediate));
 function show(currentIds = []) {
   const box = document.body.appendChild(document.createElement("div"));
   root = createRoot(box);
-  act(() => root.render(React.createElement(Picker, { currentIds, onChoose: (folder) => chosen.push(folder) })));
+  const onChoose = (folder) => chosen.push(folder);
+  act(() => root.render(React.createElement(Picker, { currentIds, onChoose, onSearching() {} })));
 }
 
 async function open(setup, currentIds) {
@@ -71,6 +72,7 @@ function section(heading) {
 
 const rows = (area = document.body) => [...area.querySelectorAll(".sff-name")].map(({ textContent }) => textContent);
 const parents = (area = document.body) => [...area.querySelectorAll(".sff-parent")].map(({ textContent }) => textContent);
+const starLabels = (area = document.body) => [...area.querySelectorAll(".sff-star")].map(labelOf);
 const favorites = () => rows(section("Favorites"));
 const tree = () => rows(section("All folders"));
 const says = (text, area = document.body) => area.textContent.includes(text);
@@ -200,6 +202,29 @@ test("starring moves a folder into Favorites, sorted by name", async () => {
   assert.deepEqual(favorites(), ["Cooking", "Workshop"]);
   assert.equal(button("Add Tools to favorites").getAttribute("aria-pressed"), "false");
   assert.deepEqual(stash.settings.favorites, ["/data/Workshop", "/data/Cooking"]);
+});
+
+test("a top-level folder has no star, in the tree or in search results", async (t) => {
+  useFakeTime(t);
+  const deepTop = { id: "8", path: "/srv/media/Workshop videos" };
+  await open({ folders: [...library, deepTop] });
+  await click(button("Show subfolders of data"));
+  assert.deepEqual(starLabels(section("All folders")), ["Add Cooking to favorites", "Add Workshop to favorites"]);
+  await click(button("data"));
+  assert.deepEqual(chosen, [{ id: "1", path: "/data" }]);
+
+  await search(t, "workshop");
+  assert.deepEqual(rows(), ["Workshop", "Workshop videos"]);
+  assert.deepEqual(starLabels(), ["Add Workshop to favorites"]);
+});
+
+test("a top-level folder starred earlier stays in Favorites, where its star removes it", async () => {
+  const stash = await open({ folders: library, settings: { favorites: ["/data", "/data/Cooking"] } });
+  assert.deepEqual(favorites(), ["Cooking", "data"]);
+  assert.deepEqual(starLabels(section("All folders")), ["Remove Cooking from favorites", "Add Workshop to favorites"]);
+  await click(button("Remove data from favorites", section("Favorites")));
+  assert.deepEqual(favorites(), ["Cooking"]);
+  assert.deepEqual(stash.settings.favorites, ["/data/Cooking"]);
 });
 
 test("the star changes at once, and quick clicks on two stars both count", async () => {

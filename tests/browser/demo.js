@@ -19,6 +19,8 @@
     "/media/Garden/2024/Spring/April/Week 2/Greenhouse",
     "/media/Garden/2024/Spring/April/Week 2/Greenhouse/Seedlings",
     "/media/Garden/2024/Spring/April/Week 2/Greenhouse/Seedlings/Tomatoes and peppers",
+    "/media/Garden/2024/Spring/April/Week 2/Greenhouse/Seedlings/Tomatoes and peppers/" +
+      "Notes on watering, light and temperature, from the first leaves to the last harvest",
     "/media/Holidays",
     "/media/Holidays/2023",
     "/media/Holidays/2023/Lake",

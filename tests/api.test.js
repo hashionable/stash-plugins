@@ -44,8 +44,8 @@ async function holdSave(stash, change) {
 test("top folders and subfolders come without zip files", async () => {
   fakeStash({ folders: library });
   assert.deepEqual(await api.topFolders(), [
-    { id: "8", path: "/backup", name: "backup", hasChildren: false },
-    { id: "1", path: "/data", name: "data", hasChildren: true },
+    { id: "8", path: "/backup", name: "backup", isTop: true, hasChildren: false },
+    { id: "1", path: "/data", name: "data", isTop: true, hasChildren: true },
   ]);
   assert.deepEqual((await api.subfolders("1")).map(({ path }) => path), ["/data/Cooking", "/data/Workshop"]);
 });
@@ -55,6 +55,17 @@ test("hasChildren is false when all subfolders are zip files", async () => {
   const [cooking, workshop] = await api.subfolders("1");
   assert.equal(cooking.hasChildren, false);
   assert.equal(workshop.hasChildren, true);
+});
+
+test("isTop tells which folders have no parent in Stash, whatever their path looks like", async () => {
+  fakeStash({ folders: [...library, { id: "9", path: "/srv/media/data 2" }] });
+  const isTop = (folders) => folders.map((folder) => [folder.path, folder.isTop]);
+  assert.deepEqual(isTop(await api.topFolders()), [["/backup", true], ["/data", true], ["/srv/media/data 2", true]]);
+  assert.deepEqual(isTop(await api.subfolders("1")), [["/data/Cooking", false], ["/data/Workshop", false]]);
+  assert.deepEqual(isTop((await api.searchFolders("a")).folders),
+    [["/backup", true], ["/data", true], ["/srv/media/data 2", true]]);
+  assert.deepEqual(isTop((await api.searchFolders("o")).folders),
+    [["/data/Cooking", false], ["/data/Workshop", false], ["/data/Workshop/Tools", false]]);
 });
 
 test("a long list of subfolders comes whole", async () => {
@@ -124,7 +135,7 @@ test("findByPaths leaves out unknown paths", async () => {
   const stash = fakeStash({ folders: library });
   const found = await api.findByPaths(["/data/Workshop", "/data/Gone", "/data/cooking"]);
   assert.deepEqual([...found],
-    [["/data/Workshop", { id: "2", path: "/data/Workshop", name: "Workshop", hasChildren: true }]]);
+    [["/data/Workshop", { id: "2", path: "/data/Workshop", name: "Workshop", isTop: false, hasChildren: true }]]);
   assert.equal(stash.requests.length, 1);
 });
 

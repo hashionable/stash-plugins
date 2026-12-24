@@ -57,22 +57,20 @@
   const KEEP_KEYS = { onKeyDown: stopEvent, onKeyPress: stopEvent };
 
   // Popper positions the pop-up below the button. This also keeps it within the window, where it then scrolls.
-  const popperConfig = {
-    modifiers: [{
-      name: "fitHeight",
-      enabled: true,
-      phase: "beforeWrite",
-      requires: ["computeStyles"],
-      fn({ state }) {
-        const { bottom } = state.elements.reference.getBoundingClientRect();
-        const space = document.documentElement.clientHeight - bottom - 2 * POPUP_MARGIN;
-        state.styles.popper.maxHeight = `${Math.max(0, Math.floor(space))}px`;
-      },
-    }],
+  const fitHeight = {
+    name: "fitHeight",
+    enabled: true,
+    phase: "beforeWrite",
+    requires: ["computeStyles"],
+    fn({ state }) {
+      const { bottom } = state.elements.reference.getBoundingClientRect();
+      const space = document.documentElement.clientHeight - bottom - 2 * POPUP_MARGIN;
+      state.styles.popper.maxHeight = `${Math.max(0, Math.floor(space))}px`;
+    },
   };
 
   /**
-   * Keeps an element of our own in Stash's toolbar, directly before the search box, and returns it.
+   * Keeps an element of our own in Stash's toolbar, directly after the search box, and returns it.
    * React does not know about it there. While scenes are selected there is no search box, and the element is taken out.
    */
   function useToolbarHost(marker, onRemoved) {
@@ -97,8 +95,8 @@
         }
         // Another plugin may have put something in between. Moving again could go on forever, if it does the same.
         const inPlace = host.parentElement === searchBox.parentElement &&
-          host.compareDocumentPosition(searchBox) & Node.DOCUMENT_POSITION_FOLLOWING;
-        if (!inPlace) searchBox.before(host);
+          host.compareDocumentPosition(searchBox) & Node.DOCUMENT_POSITION_PRECEDING;
+        if (!inPlace) searchBox.after(host);
       }
 
       const observer = new MutationObserver(place);
@@ -118,12 +116,28 @@
     const history = useHistory();
     const { search } = useLocation();
     const [open, setOpen] = useState(false);
+    const [searching, setSearching] = useState(false);
     const marker = useRef(null);
     const button = useRef(null);
+    const popper = useRef(null);
+    const [popperConfig] = useState(() => ({
+      modifiers: [{
+        ...fitHeight,
+        effect({ instance }) {
+          popper.current = instance;
+        },
+      }],
+    }));
     const host = useToolbarHost(marker, useCallback(() => setOpen(false), []));
 
     const { folders, excluded } = filterUrl.readFolderFilter(search) ?? { folders: [], excluded: [] };
     const { text, title } = describe({ folders, excluded });
+
+    // The pop-up is wider during a search, which Popper does not notice. It has to move the pop-up before the browser
+    // draws the new width, so Bootstrap's scheduleUpdate, which waits, could be too late.
+    useLayoutEffect(() => {
+      popper.current?.forceUpdate();
+    }, [searching]);
 
     const closeAndFocusButton = useCallback(() => {
       setOpen(false);
@@ -178,7 +192,10 @@
         "aria-label": text ? `${OPEN_LABEL}: ${text}` : OPEN_LABEL,
         "aria-haspopup": "dialog",
         "aria-expanded": open,
-        onClick: () => setOpen(!open),
+        onClick: () => {
+          setSearching(false);
+          setOpen(!open);
+        },
       }, h(Icon, { name: "folder" }), text && h("span", { className: "sff-label" }, text)),
       text && h("button", {
         type: "button",
@@ -189,7 +206,11 @@
       }, h(Icon, { name: "clear" })));
 
     // Made here and not below, so that it is not drawn again whenever the pop-up is only moved.
-    const picker = h(Picker, { currentIds: folders.map(({ id }) => id), onChoose: choose });
+    const picker = h(Picker, {
+      currentIds: folders.map(({ id }) => id),
+      onChoose: choose,
+      onSearching: setSearching,
+    });
 
     return h(React.Fragment, null,
       h("span", { ref: marker, hidden: true }),
@@ -211,7 +232,7 @@
         ...KEEP_KEYS,
         onKeyDown: keyDownInPopup,
         tabIndex: -1, // so that a click on its edge keeps the focus, and with it the keys, inside
-        className: "popover sff-popover",
+        className: `popover sff-popover${searching ? " sff-searching" : ""}`,
         role: "dialog",
         "aria-label": OPEN_LABEL,
       }, h("div", { className: "popover-body" }, picker))));

@@ -1,6 +1,6 @@
 # Scene Folder Filter
 
-Adds a folder button to the left of the search box on the Scenes page of [Stash](https://github.com/stashapp/stash). Click it, choose a folder, and Stash shows only the scenes in that folder and its subfolders. Folders you use often can be kept at the top as favorites.
+Adds a folder button to the right of the search box on the Scenes page of [Stash](https://github.com/stashapp/stash). Click it, choose a folder, and Stash shows only the scenes in that folder and its subfolders. Folders you use often can be kept at the top as favorites.
 
 ![The pop-up with favorites at the top and all folders below](../../docs/images/folder-popup.png)
 
@@ -43,7 +43,7 @@ Open **Scenes** and click the folder button.
 
 - **Choose a folder:** click its name. The arrow in front of a name shows its subfolders.
 - **Find a folder:** type part of its name in the box at the top. This looks through folders at all levels.
-- **Keep a favorite:** click the star beside a folder. Click it again to remove the favorite.
+- **Keep a favorite:** click the star beside a folder. Click it again to remove the favorite. Top-level folders have no star.
 - **Close the pop-up:** press Escape or click beside it.
 
 While a folder is chosen, its name is on the button:
