@@ -2,6 +2,14 @@
 
 What changed in each plugin, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with a section for each plugin.
 
+## Random Sort
+
+### 0.1.0 - 2026-12-24
+
+#### Added
+
+- An R button between the filter button and the sorting on the Scenes, Images and Galleries pages. It sorts randomly, and every further click gives a new random order.
+
 ## Duplicate Review
 
 ### 0.2.0 - 2026-12-24

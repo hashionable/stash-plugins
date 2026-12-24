@@ -1,0 +1,11 @@
+/* Colors come from Stash's own Bootstrap classes, set in main.js. */
+
+.rso-host {
+  display: inline-flex;
+}
+
+.rso-letter {
+  display: inline-block;
+  font-weight: 800;
+  min-width: 1.25em; /* as wide as the icons beside it */
+}
