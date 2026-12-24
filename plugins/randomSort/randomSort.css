@@ -9,3 +9,7 @@
   font-weight: 800;
   min-width: 1.25em; /* as wide as the icons beside it */
 }
+
+.rso-stand-in {
+  pointer-events: none;
+}

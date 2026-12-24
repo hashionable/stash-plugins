@@ -30,7 +30,7 @@ let change; // changes the state of the page, as in change({ selecting: true })
 function ListPage({ initially }) {
   const [state, setState] = useState({ toolbar: true, ...initially });
   change = (changes) => act(() => setState((before) => ({ ...before, ...changes })));
-  const { selecting, toolbar, version, items = 0 } = state;
+  const { selecting, toolbar, version, loading, items = 0 } = state;
   return h("div", { className: "item-list-container" },
     toolbar && h("div", { key: version, className: "filtered-list-toolbar btn-toolbar" },
       selecting
@@ -39,8 +39,12 @@ function ListPage({ initially }) {
           h("div", { className: "search-term-input" }, h("input")),
           h("div", { className: "btn-group filter-group" }, h("button", null, "Filter")),
           h("div", { className: "btn-group sort-by-select" }, h("button", null, "Date"))),
-      h("div", { className: "operations" })),
-    h("div", { className: "items" }, Array.from({ length: items }, (_, index) => h("div", { key: index }))));
+      h("div", { className: "list-operations" }, h("div", { className: "btn-group" },
+        items > 0 && !loading && h("button", { className: "play-button" }, "Play"),
+        h("div", { className: "dropdown" })))),
+    loading
+      ? h("div", { key: "loading", className: "LoadingIndicator" })
+      : h("div", { className: "items" }, Array.from({ length: items }, (_, index) => h("div", { key: index }))));
 }
 
 /** Runs the patches as Stash does: with React's own arguments, and then the result. */
@@ -212,6 +216,92 @@ test("another plugin that wants the same place does not start an endless fight",
   observer.disconnect();
   assert.equal(moves, 1);
   assert.equal(hosts().length, 1);
+});
+
+const list = () => document.querySelector(".item-list-container");
+const group = () => [...document.querySelector(".list-operations .btn-group").children].map(({ className }) => className);
+const STAND_IN = ["play-button rso-stand-in", "dropdown"];
+const REAL = ["play-button", "dropdown"];
+
+/** jsdom has no layout, so the list gets its height here. */
+function useHeight(t, height) {
+  t.mock.getter(HTMLElement.prototype, "offsetHeight", () => height);
+}
+
+test("the toolbar and the height of the page stay while the new order loads, also with quick clicks", async (t) => {
+  useHeight(t, 5000);
+  show("", { initially: { items: 40 } });
+  for (const clicks of [1, 3]) {
+    click(t, 10 * clicks);
+    assert.equal(list().style.minHeight, "5000px");
+    assert.deepEqual(group(), REAL);
+    change({ loading: true });
+    for (let more = 1; more < clicks; more++) click(t, 10 * clicks + more);
+    await settle();
+    assert.deepEqual(group(), STAND_IN);
+    assert.equal(document.querySelector(".rso-stand-in").getAttribute("aria-hidden"), "true");
+    assert.equal(list().style.minHeight, "5000px");
+    change({ loading: false });
+    await settle();
+    assert.deepEqual(group(), REAL);
+    assert.equal(list().style.minHeight, "");
+  }
+});
+
+test("no play button is made up where there was none, or where nothing was found", async (t) => {
+  useHeight(t, 5000);
+  show();
+  click(t, 1);
+  change({ loading: true });
+  await settle();
+  assert.deepEqual(group(), ["dropdown"]);
+  assert.equal(list().style.minHeight, "5000px");
+  change({ loading: false, items: 40 });
+  await settle();
+  assert.deepEqual(group(), REAL);
+
+  click(t, 2);
+  change({ loading: true });
+  await settle();
+  assert.deepEqual(group(), STAND_IN);
+  change({ loading: false, items: 0 });
+  await settle();
+  assert.deepEqual(group(), ["dropdown"]);
+  assert.equal(list().style.minHeight, "");
+});
+
+test("nothing is kept when Stash loads for another reason, or does not load at all", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  useHeight(t, 5000);
+  show("", { initially: { items: 40 } });
+  change({ loading: true });
+  await settle();
+  assert.deepEqual(group(), ["dropdown"]);
+  change({ loading: false });
+  await settle();
+
+  click(t, 1);
+  assert.equal(list().style.minHeight, "5000px");
+  t.mock.timers.tick(1000);
+  assert.equal(list().style.minHeight, "");
+});
+
+test("leaving the page while it loads, and coming back, works as before", async (t) => {
+  useHeight(t, 5000);
+  show("", { initially: { items: 40 } });
+  click(t, 1);
+  change({ loading: true });
+  await settle();
+  act(() => router.push("/studios"));
+  act(() => router.goBack());
+  await settle();
+  click(t, 2);
+  change({ loading: true });
+  await settle();
+  assert.deepEqual(group(), STAND_IN);
+  change({ loading: false });
+  await settle();
+  assert.deepEqual(group(), REAL);
 });
 
 test("leaving the page takes the button away, and coming back brings it again", async () => {

@@ -2,6 +2,7 @@
   "use strict";
 
   const TOOLBAR_DEADLINE = 10000;
+  const LOADING_DEADLINE = 1000;
   const SEEDS = 10 ** 8; // Stash's own seeds also have up to 8 digits
 
   // Stash's lists, and the one view of each that is a page of its own. The others are tabs, such as those of a performer.
@@ -92,6 +93,48 @@
     return host;
   }
 
+  let letGo = null; // ends what keepStill does, while it does it
+
+  /**
+   * Keeps the toolbar where it is while Stash loads the new order. Stash takes out its play button for that time, and the
+   * page gets so short that its scrollbar goes. Both would move the toolbar, which is centered.
+   */
+  function keepStill(toolbar) {
+    if (letGo) return;
+    const content = toolbar.parentElement;
+    const play = toolbar.querySelector(".play-button");
+    const group = play?.parentElement;
+    const standIn = play?.cloneNode(true);
+    standIn?.classList.add("rso-stand-in");
+    standIn?.setAttribute("aria-hidden", "true");
+    standIn?.setAttribute("tabindex", "-1");
+    let started = false;
+
+    // Runs after every change to the list, before the browser draws it.
+    function update() {
+      if (content.querySelector(":scope > .LoadingIndicator")) {
+        started = true;
+        if (standIn && !standIn.isConnected && !group.querySelector(".play-button")) group.prepend(standIn);
+      } else if (started) {
+        letGo();
+      }
+    }
+
+    const observer = new MutationObserver(update);
+    const deadline = setTimeout(() => {
+      if (!started) letGo();
+    }, LOADING_DEADLINE);
+    letGo = () => {
+      letGo = null;
+      observer.disconnect();
+      clearTimeout(deadline);
+      standIn?.remove();
+      content.style.minHeight = "";
+    };
+    content.style.minHeight = `${content.offsetHeight}px`;
+    observer.observe(content, { childList: true, subtree: true });
+  }
+
   function RandomSort() {
     const history = useHistory();
     const { search } = useLocation();
@@ -100,8 +143,13 @@
     const active = isRandom(new URLSearchParams(search).get("sortby"));
     const label = active ? "Shuffle again" : "Sort randomly";
 
-    // As Stash's own sorting does, without a new step for the Back button.
-    const shuffle = () => history.replace({ ...history.location, search: shuffled(history.location.search) });
+    useLayoutEffect(() => () => letGo?.(), []);
+
+    function shuffle() {
+      keepStill(host.closest(".filtered-list-toolbar"));
+      // As Stash's own sorting does, without a new step for the Back button.
+      history.replace({ ...history.location, search: shuffled(history.location.search) });
+    }
 
     return h(React.Fragment, null,
       h("span", { ref: marker, hidden: true }),
