@@ -2,6 +2,17 @@
 
 What changed in each plugin, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with a section for each plugin.
 
+## Duplicate Review
+
+### 0.2.0 - 2026-12-24
+
+#### Added
+
+- A **Folder** row in the Scene Duplicate Checker that filters the list by folder.
+- A **Review** button in every row. It opens the copies of a set side by side, with their differences marked.
+- **Play all**, which plays all copies in step.
+- **Merge** and **Delete** in the review view, through Stash's own windows.
+
 ## Scene Folder Filter
 
 ### 0.1.1 - 2026-12-24

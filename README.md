@@ -9,10 +9,13 @@ This is not an official Stash project.
 | Plugin | What it does | Needs |
 |---|---|---|
 | [Scene Folder Filter](plugins/sceneFolderFilter/README.md) | Adds a folder button beside the search box on the Scenes page, with favorite folders. | Stash 0.31 or later |
+| [Duplicate Review](plugins/duplicateReview/README.md) | Filters the Scene Duplicate Checker by folder, and compares the copies of a set side by side. | Stash 0.32.1 |
 
 ![The folder button and its pop-up on the Scenes page](docs/images/folder-popup.png)
 
-The picture shows a demo page with made-up folders.
+![Two copies of a scene side by side in Duplicate Review](docs/images/duplicate-review.png)
+
+The pictures show demo pages with made-up folders and files.
 
 ## Add the library to Stash
 

@@ -1,0 +1,18 @@
+name: Duplicate Review
+description: Filters the Scene Duplicate Checker by folder, and compares the copies of a set side by side.
+version: 0.2.0
+url: https://github.com/hashionable/stash-plugins
+ui:
+  javascript:
+    - core.js
+    - compare.js
+    - api.js
+    - search.js
+    - actions.js
+    - player.js
+    - facts.js
+    - view.js
+    - folderRow.js
+    - ui.js
+  css:
+    - duplicateReview.css

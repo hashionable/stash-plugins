@@ -1,0 +1,837 @@
+.dr-thumb {
+  cursor: pointer;
+  display: inline-block;
+}
+
+/* The Folder row belongs to the list, so a line sets it apart from the search settings. */
+.dr-folder {
+  align-items: center;
+  border-top: 1px solid #5c7080;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 0.9rem;
+  padding: 0.8rem 0 0.2rem;
+}
+
+.dr-folder label {
+  margin: 0;
+}
+
+/* A long path is cut off here and whole in the open list. */
+.dr-folder .dr-folder-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+  width: min(100%, 34rem);
+}
+
+.dr-folder-check {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.dr-folder-check input {
+  height: 1rem;
+  margin: 0;
+  width: 1rem;
+}
+
+/* Next to the controls if there is room, or else below them. */
+.dr-folder-notes {
+  color: #a7b6c2;
+  flex: 1 1 24rem;
+  font-size: 80%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dr-folder-notes [role="alert"] {
+  color: #f5f8fa;
+}
+
+.dr-folder-notes p,
+.dr-folder-refreshing p {
+  margin: 0;
+}
+
+.dr-folder-notes .btn {
+  font-size: inherit;
+  margin-left: 0.5em;
+  padding: 0 0.75em;
+}
+
+/* Its place is there without it too, so that a short refresh does not move the list. */
+.dr-folder-refreshing {
+  color: #f5f8fa;
+  flex: none;
+  font-size: 80%;
+  min-height: 1.5em;
+  min-width: 11em;
+}
+
+/* What is switched off until the list is refreshed. */
+.duplicate-checker [inert] {
+  opacity: 0.4;
+}
+
+/* Keeps the page behind still, and so its scroll position. */
+body.dr-open {
+  overflow: hidden;
+}
+
+/* A thumbnail's hover popup can still appear just after the click that opened the view. */
+body.dr-open:not(.modal-open) .hover-popover-content {
+  display: none;
+}
+
+/* The review view. Above the navigation bar (1030) and below Stash's own windows (1040 and up).
+   Its sizes are in em, from the font size here: rem belongs to Stash's theme. */
+.dr-view {
+  background-color: #202b33;
+  color: #f5f8fa;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  inset: 0;
+  line-height: 1.4;
+  overflow: hidden;
+  position: fixed;
+  z-index: 1035;
+}
+
+@media (max-width: 1400px), (max-height: 760px) {
+  .dr-view {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1100px) {
+  .dr-view {
+    font-size: 19px;
+  }
+}
+
+.dr-view:focus {
+  outline: none;
+}
+
+.dr-view :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.dr-view .btn {
+  border-radius: 0.25em;
+  flex: none;
+  font-size: 1em;
+  line-height: 1.4;
+  padding: 0.3em 0.75em;
+  white-space: nowrap;
+}
+
+.dr-view .btn:focus {
+  box-shadow: none;
+}
+
+.dr-view .alert {
+  border-radius: 0.25em;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0.3em 0.75em;
+}
+
+.dr-unseen {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* Nothing in it wraps, and the messages never add to its height. */
+.dr-header {
+  align-items: center;
+  background-color: #30404d;
+  display: grid;
+  flex: none;
+  gap: 0.4em 1.5em;
+  grid-template: "counts messages buttons" minmax(2.15em, auto) / auto minmax(0, 1fr) auto;
+  padding: 0.4em 0.75em;
+}
+
+.dr-counts {
+  display: flex;
+  gap: 1.5em;
+  grid-area: counts;
+  white-space: nowrap;
+}
+
+.dr-header-buttons {
+  display: flex;
+  gap: 0.5em;
+  grid-area: buttons;
+  justify-self: end;
+}
+
+/* Two lines beside the buttons. One message has both. Of more, the first has a line of its own,
+   and the others share the second. */
+.dr-messages {
+  align-self: stretch;
+  contain: size;
+  display: grid;
+  font-size: 0.85em;
+  gap: 1px 0.5em;
+  grid-area: messages;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(var(--dr-others), minmax(0, 1fr));
+  line-height: 1.2;
+}
+
+.dr-view .dr-messages .alert {
+  align-self: center;
+  border: 0;
+  min-height: 1.2em;
+  min-width: 0;
+  padding: 0 0.5em;
+}
+
+.dr-messages > :first-child {
+  grid-column: 1 / -1;
+}
+
+.dr-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dr-text[tabindex] {
+  cursor: pointer;
+}
+
+.dr-messages[data-count="1"] > :first-child {
+  grid-row: 1 / -1;
+}
+
+.dr-messages[data-count="1"] .dr-text {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+/* Over the content. Where it is and how high it can be is set in view.js. */
+.dr-view .dr-messages .dr-text-open {
+  background-color: inherit;
+  border-radius: 0.25em;
+  box-shadow: 0 0.2em 1em #10161a;
+  cursor: auto;
+  display: block;
+  overflow-y: auto;
+  padding: 0.3em 0.5em;
+  position: fixed;
+  white-space: normal;
+  z-index: 1;
+}
+
+/* Everything under the header. It only scrolls when the window is very low. */
+.dr-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dr-content > .alert {
+  flex: none;
+  margin: 0.5em;
+}
+
+.dr-message {
+  padding: 3em 1em;
+  text-align: center;
+}
+
+.dr-message p {
+  margin: 0 0 1em;
+}
+
+/* --- The copies --- */
+
+.dr-stage {
+  --dr-strip: 2.9em;
+  display: grid;
+  gap: 0.75em 0.5em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.5em 0.5em 0;
+}
+
+.dr-copy {
+  container: dr-copy / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+/* The place for a picture. It keeps its size, whatever the shape of the picture is. */
+.dr-pic {
+  align-items: flex-end;
+  container-type: size;
+  display: flex;
+}
+
+/* As large as the place allows. --dr-ratio is the picture's own shape. */
+.dr-frame {
+  aspect-ratio: var(--dr-ratio);
+  background-color: #10161a;
+  position: relative;
+  width: min(100cqw, 100cqh * var(--dr-ratio));
+}
+
+.dr-image,
+.dr-video {
+  display: block;
+  height: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.dr-video {
+  background-color: #000;
+}
+
+/* At the top, because the play button is in the middle. */
+.dr-no-image {
+  padding: 1.5em 1em;
+  text-align: center;
+}
+
+.dr-over-video {
+  left: 0.5em;
+  position: absolute;
+  right: 0.5em;
+  top: 0.5em;
+}
+
+.dr-view .dr-play {
+  align-items: center;
+  border-radius: 50%;
+  display: flex;
+  height: 3.6em;
+  justify-content: center;
+  left: 50%;
+  opacity: 0.85;
+  padding: 0;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 3.6em;
+}
+
+.dr-view .dr-play:disabled {
+  opacity: 0.4;
+}
+
+/* A triangle, a little to the right so that it looks centred. */
+.dr-play::before {
+  border-color: transparent transparent transparent currentColor;
+  border-style: solid;
+  border-width: 0.75em 0 0.75em 1.2em;
+  content: "";
+  margin-left: 0.3em;
+}
+
+/* From the centre of the window outwards, so the left copy's strip is mirrored. */
+.dr-strip {
+  align-items: center;
+  background-color: #30404d;
+  display: flex;
+  flex: none;
+  height: var(--dr-strip);
+  padding: 0 0.5em;
+}
+
+.dr-strip .btn-primary {
+  margin: 0 0.6em;
+}
+
+.dr-strip .btn-danger {
+  margin: 0 1.5em;
+}
+
+.dr-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dr-title a:focus-visible {
+  outline-offset: -3px;
+}
+
+.dr-back,
+.dr-cover-note {
+  flex: none;
+  margin: 0 0.5em;
+}
+
+.dr-cover-note {
+  color: #a7b6c2;
+}
+
+@media (min-width: 900px) {
+  .dr-copy:nth-child(odd) .dr-pic {
+    justify-content: flex-end;
+  }
+
+  .dr-copy:nth-child(odd) .dr-strip {
+    flex-direction: row-reverse;
+  }
+
+  .dr-copy:nth-child(odd) .dr-title {
+    text-align: right;
+  }
+}
+
+/* Too narrow for them in the strip: in the picture's outer corner. At the top, because a
+   video has its controls at the bottom. */
+@container dr-copy (max-width: 40em) {
+  .dr-view .dr-back {
+    margin: 0;
+    position: absolute;
+    right: 0.5em;
+    top: 0.5em;
+  }
+
+  /* A message about the video goes below that button. */
+  .dr-over-video {
+    top: 3em;
+  }
+
+  .dr-no-image {
+    padding-top: 3.5em;
+  }
+}
+
+@container dr-copy (max-width: 54em) {
+  .dr-cover-note {
+    background-color: #30404d;
+    border-radius: 0.25em;
+    margin: 0;
+    padding: 0.3em 0.75em;
+    position: absolute;
+    right: 0.5em;
+    top: 0.5em;
+  }
+}
+
+@media (min-width: 900px) {
+  @container dr-copy (max-width: 54em) {
+    .dr-copy:nth-child(odd) :is(.dr-back, .dr-cover-note) {
+      left: 0.5em;
+      right: auto;
+    }
+  }
+}
+
+/* Pointing at an action marks the picture it belongs to. */
+.dr-copy:has(.dr-strip .btn-primary:enabled:is(:hover, :focus-visible)) .dr-frame {
+  outline: 4px solid #2b95d6;
+  outline-offset: -4px;
+}
+
+.dr-copy:has(.dr-strip .btn-danger:enabled:is(:hover, :focus-visible)) .dr-frame {
+  outline: 4px solid #db3737;
+  outline-offset: -4px;
+}
+
+/* --- The facts --- */
+
+.dr-badge {
+  align-items: center;
+  background-color: #f5f8fa;
+  border-radius: 0.2em;
+  color: #182026;
+  display: inline-flex;
+  flex: none;
+  font-weight: 700;
+  height: 1.7em;
+  justify-content: center;
+  min-width: 1.7em;
+}
+
+.dr-facts {
+  overflow: auto;
+  padding: 0.4em 0.5em 0.6em;
+  position: relative;
+}
+
+.dr-facts:focus-visible {
+  outline-offset: -3px;
+}
+
+.dr-table {
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  width: auto;
+}
+
+.dr-table td,
+.dr-table th {
+  border: 0;
+  overflow-wrap: anywhere;
+  padding: 0.16em 0.7em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.dr-table tbody th {
+  color: #a7b6c2;
+  font-weight: 400;
+  overflow-wrap: normal;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.dr-different > * {
+  background-color: #30404d;
+}
+
+.dr-table .dr-different th {
+  color: #fff;
+}
+
+.dr-value-same {
+  color: #a7b6c2;
+}
+
+.dr-value-near {
+  color: #f5f8fa;
+}
+
+.dr-value-different,
+.dr-entries b {
+  color: #fff;
+  font-weight: 700;
+}
+
+.dr-arrow {
+  color: #d3dee6;
+  font-size: 0.85em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* The gap is as wide as a space. */
+.dr-entries {
+  column-gap: 0.28em;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.dr-entries > * {
+  min-width: 0;
+}
+
+.dr-paths {
+  list-style: none;
+  margin: 0.3em auto 0;
+  max-width: 100%;
+  padding: 0;
+  width: fit-content;
+}
+
+.dr-paths li {
+  align-items: baseline;
+  display: flex;
+  gap: 0.6em;
+  padding: 0.12em 0;
+}
+
+.dr-paths .dr-badge {
+  font-size: 0.8em;
+}
+
+.dr-path,
+.dr-file {
+  font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, Menlo, monospace;
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+/* Every space keeps its width, also two in a row and one at the end. */
+.dr-path {
+  color: #a7b6c2;
+  white-space: break-spaces;
+}
+
+.dr-path b {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: #8a9ba8;
+  text-underline-offset: 0.2em;
+}
+
+.dr-file {
+  color: #d3dee6;
+}
+
+/* --- Two copies: no scrolling. The pictures give way, so that the facts always fit. --- */
+
+.dr-two .dr-stage {
+  flex: 0 1 calc((100vw - 1.5em) / 2 * 9 / 16 + var(--dr-strip) + 0.5em);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 14em;
+}
+
+.dr-two .dr-pic {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The usual height is reserved, so that the buttons stay in place from set to set. */
+.dr-two .dr-facts {
+  flex: none;
+  max-height: 50vh;
+  min-height: min(19.5em, 50vh);
+}
+
+.dr-two .dr-table {
+  margin: 0 auto;
+  table-layout: fixed;
+  width: min(100%, 68em);
+}
+
+.dr-two .dr-table th:nth-child(2) {
+  width: 7.5em;
+}
+
+.dr-two .dr-table td:first-child {
+  text-align: right;
+}
+
+.dr-two td:first-child .dr-entries {
+  justify-content: flex-end;
+}
+
+/* The letters at the buttons head the columns, so here the names are not shown. */
+.dr-two .dr-table thead th {
+  padding-block: 0;
+}
+
+.dr-head {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  width: 1px;
+}
+
+/* --- Three or more: the pictures scroll, and the facts stay below them. --- */
+
+.dr-many .dr-stage {
+  align-content: start;
+  container-type: size;
+  flex: 1;
+  grid-auto-rows: max-content;
+  min-height: 14em;
+  overflow-y: auto;
+  padding-bottom: 0.75em;
+  scroll-padding: 0.5em;
+  scroll-snap-type: y proximity;
+}
+
+.dr-many .dr-copy {
+  scroll-snap-align: start;
+}
+
+/* A whole picture and its buttons always fit above the facts. */
+.dr-many .dr-pic {
+  flex: none;
+  height: min(100cqw * 9 / 16, 100cqh - var(--dr-strip) - 1.25em);
+}
+
+.dr-many .dr-facts {
+  align-items: flex-start;
+  background-color: #293742;
+  border-top: 2px solid #5c7080;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.25em 2.5em;
+  justify-content: safe center;
+  max-height: 42vh;
+  padding: 0.3em 0.75em 0.5em;
+}
+
+.dr-many .dr-table td,
+.dr-many .dr-table th {
+  padding-block: 0.08em;
+}
+
+.dr-many .dr-table td,
+.dr-many .dr-table thead th {
+  max-width: 12em;
+  min-width: 8.5em;
+}
+
+/* The names stay when many copies make the table scroll sideways. */
+.dr-many .dr-table tbody th {
+  background-color: #293742;
+  left: 0;
+  position: sticky;
+}
+
+.dr-many .dr-table .dr-different th {
+  background-color: #30404d;
+}
+
+.dr-many .dr-paths {
+  flex: 1 1 30em;
+  margin: 0.3em 0 0;
+  max-width: max-content;
+}
+
+.dr-jump {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+@media (max-height: 760px) {
+  .dr-table {
+    border-spacing: 0 1px;
+  }
+
+  .dr-two .dr-facts {
+    min-height: min(17em, 50vh);
+  }
+
+  .dr-two .dr-table tbody :is(td, th) {
+    padding-block: 0.03em;
+  }
+
+  .dr-many .dr-facts {
+    padding-block: 0.2em;
+  }
+
+  .dr-many .dr-table :is(td, th) {
+    line-height: 1.35;
+    padding-block: 0;
+  }
+
+  .dr-many .dr-badge {
+    font-size: 0.85em;
+    height: 1.45em;
+  }
+}
+
+/* --- Narrow windows: one picture per row, and the facts below them, also for two copies --- */
+
+@media (max-width: 899.98px) {
+  /* The messages get a row of their own, which stays there without them. */
+  .dr-header {
+    grid-template:
+      "counts buttons" auto
+      "messages messages" auto / 1fr auto;
+  }
+
+  .dr-messages {
+    height: calc(2.4em + 1px);
+  }
+
+  .dr-many .dr-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dr-two .dr-stage {
+    align-content: start;
+    container-type: size;
+    flex: 1;
+    grid-auto-rows: max-content;
+    grid-template: none / minmax(0, 1fr);
+    overflow-y: auto;
+    padding-bottom: 0.75em;
+    scroll-padding: 0.5em;
+    scroll-snap-type: y proximity;
+  }
+
+  .dr-two .dr-copy {
+    scroll-snap-align: start;
+  }
+
+  .dr-two .dr-pic {
+    flex: none;
+    height: min(100cqw * 9 / 16, 100cqh - var(--dr-strip) - 1.25em);
+  }
+
+  .dr-pic {
+    justify-content: center;
+  }
+
+  .dr-two .dr-facts {
+    background-color: #293742;
+    border-top: 2px solid #5c7080;
+    max-height: 42vh;
+    min-height: 0;
+  }
+
+  /* The pictures are no longer beside each other, so the columns need their names. */
+  .dr-two .dr-table thead th {
+    padding-block: 0.16em;
+  }
+
+  .dr-two .dr-table thead th:first-child {
+    text-align: right;
+  }
+
+  .dr-two .dr-table th:not(:nth-child(2)) > .dr-head {
+    clip-path: none;
+    height: auto;
+    position: static;
+    width: auto;
+  }
+
+  .dr-many .dr-paths {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .dr-header {
+    grid-template: "counts" auto "buttons" auto "messages" auto / minmax(0, 1fr);
+  }
+
+  .dr-messages {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    height: calc(3.6em + 2px);
+  }
+
+  .dr-messages[data-count="1"] .dr-text {
+    -webkit-line-clamp: 3;
+  }
+
+  .dr-messages[data-count="2"] > :first-child {
+    grid-row: span 2;
+  }
+
+  .dr-messages[data-count="2"] > :first-child .dr-text:not(.dr-text-open) {
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .dr-messages[data-count="3"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

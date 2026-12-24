@@ -10,7 +10,7 @@ Issues and pull requests are public. Leave out private folder names, server addr
 |---|---|
 | `plugins/ID/` | One folder for each plugin. `ID.yml` is its manifest: name, version and list of files. |
 | `scripts/build-library.sh` | Makes the library: `index.yml` and one zip for each plugin. |
-| `tests/` | The tests. `tests/browser/` is the demo page. |
+| `tests/` | The tests. `tests/duplicateReview/` has those of Duplicate Review. `tests/browser/` is the demo page of Scene Folder Filter. |
 | `.github/workflows/` | `test.yml` tests every push and pull request. `publish.yml` publishes the library. |
 
 ## Set up
